@@ -1,5 +1,7 @@
 # Logo Design Skill for Claude & AI Agents
 
+**Website: [designway.md/logo](https://designway.md/logo)**
+
 [![Sponsor](https://img.shields.io/badge/Sponsor-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/kaankiziltug) [![Tests](https://github.com/kaankiziltug/logo-design-skill/actions/workflows/test.yml/badge.svg)](https://github.com/kaankiziltug/logo-design-skill/actions/workflows/test.yml) [![The New 100: #14](https://www.theagenticleaderboard.com/badges/new/logo-design-skill.svg)](#)
 
 ![Twenty-eight example runs of the logo-design skill](docs/images/hero.png)
@@ -472,6 +474,13 @@ skills/logo-design/
 combination 21 %, pictorial 20 %, letterform 15 %, wordmark 10 %, emblem 4 %, mascot 4 %, lettermark 3 % · median
 2 colours, 75 % use ≤ 3 · gradients in 19 % · 141 flagged as exemplary teaching examples. More in
 [`references/library-guide.md`](skills/logo-design/references/library-guide.md).
+
+## After the logo
+
+The skill ends with a brand kit: colours, lockups, icons and guidelines. The website, deck and
+emails come next. [Designway](https://designway.md/logo) has 2,600+ free DESIGN.md files measured
+from real sites: copy one, give your agent your new brand colour, and it builds the site in that
+style instead of the AI default.
 
 ## License & trademarks
 
