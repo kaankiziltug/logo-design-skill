@@ -42,16 +42,88 @@ def embed(path, key, x, y, w, h):
     return raw.replace(tag, new_tag, 1)
 
 
+def _is_cjk(ch):
+    """True for CJK ideographs, kana, hangul and full-width punctuation."""
+    cp = ord(ch)
+    return (
+        0x3000 <= cp <= 0x303F      # CJK symbols and punctuation (、。「」etc.)
+        or 0x3040 <= cp <= 0x30FF   # kana
+        or 0x3400 <= cp <= 0x4DBF   # CJK ext A
+        or 0x4E00 <= cp <= 0x9FFF   # CJK unified
+        or 0xF900 <= cp <= 0xFAFF   # CJK compat
+        or 0xFF00 <= cp <= 0xFFEF   # full-width forms
+        or 0xAC00 <= cp <= 0xD7AF   # hangul
+    )
+
+
+def _tokens(text):
+    """Split into wrappable tokens: CJK chars stand alone, Latin words stay whole."""
+    out, buf = [], ""
+    for ch in text:
+        if _is_cjk(ch):
+            if buf:
+                out.append(buf)
+                buf = ""
+            out.append(ch)
+        elif ch.isspace():
+            if buf:
+                out.append(buf)
+                buf = ""
+        else:
+            buf += ch
+    if buf:
+        out.append(buf)
+    return out
+
+
+def text_units(s):
+    """Approximate rendered width in half-em units: CJK = 2, Latin = 1."""
+    return sum(2 if _is_cjk(ch) else 1 for ch in s)
+
+
 def wrap(text, limit):
-    words, lines, line = text.split(), [], ""
-    for w in words:
-        if len(line) + len(w) + 1 > limit and line:
+    """Wrap by rendered width. CJK counts as 2 units, Latin as 1 (half-em)."""
+    if limit <= 0:
+        return [text]
+    lines, line, line_len = [], "", 0
+    for tok in _tokens(text):
+        # a space is needed before a Latin token if the line already has content
+        need_space = 1 if (line and not _is_cjk(tok[0]) and not _is_cjk(line[-1])) else 0
+        tok_w = text_units(tok)
+        if line_len + tok_w + need_space > limit and line:
             lines.append(line)
-            line = ""
-        line += (" " if line else "") + w
+            line, line_len = "", 0
+            need_space = 0
+        line += (" " if need_space else "") + tok
+        line_len += tok_w + need_space
     if line:
         lines.append(line)
     return lines
+
+
+def concept_label(raw: str, index: int) -> str:
+    """Build "<letter> · <name>", dropping a duplicate prefix but never the name.
+
+    A caller may pass a name that already carries the letter ("A — 车印"). That
+    prefix is redundant, so it is dropped and rebuilt canonically as "A · 车印" —
+    the letter is kept, only the separator is normalised.
+
+    A hyphen only counts as a separator when followed by a space or end of string:
+    "A-Team" is a name, not a prefixed label, so its hyphen must survive.
+    """
+    letter = chr(65 + index)
+    rest = raw.strip()
+    tail = rest[1:]
+    is_prefix = (
+        rest[:1] == letter
+        and (
+            tail[:1] in (" ", "·", "—", ":")
+            or (tail[:1] == "-" and tail[1:2] in ("", " "))
+        )
+    )
+    if is_prefix:
+        rest = tail.lstrip(" ·—:-")
+    return f"{letter} · {rest}"
 
 
 def main():
@@ -85,7 +157,22 @@ def main():
                     ratios.append(vb[2] / vb[3])
         # wide lockups fit a short slot; squarish ones (emblems, stacked lockups) need more height
         lock_h = 120 if not ratios or min(ratios) >= 2.2 else (170 if min(ratios) >= 1.4 else 210)
-    card_h = 40 + art_h + (lock_h + 24 if has_lock else 0) + 90 + 150 + (30 if a.recommend else 0) + 20
+    # notes wrap at inner_w/9.6; size the card to the tallest note instead of clipping it
+    _inner_w_probe = card_w - 60
+    _note_lines = 0
+    for i in range(n):
+        _note = a.notes[i] if i < len(a.notes) else ""
+        if _note:
+            _note_lines = max(_note_lines, len(wrap(_note, int(_inner_w_probe / 9.5))))
+    # The original formula reserved a flat 150px for the label + up to three note lines.
+    # Replace that allowance with the measured note height instead of stacking on top,
+    # otherwise every card (including Latin-only sheets) grows by the note height.
+    NOTE_BLOCK_BASE = 150      # original allowance: label row + 3 note lines
+    NOTE_LINE = 26             # 19px font, 26px leading
+    note_h = max(1, _note_lines) * NOTE_LINE
+    card_h = (40 + art_h + (lock_h + 24 if has_lock else 0) + 90
+              + max(NOTE_BLOCK_BASE, note_h)
+              + (30 if a.recommend else 0) + 20)
     header = 150
     H = header + rows * card_h + (rows - 1) * gap + pad
     parts = []
@@ -117,7 +204,8 @@ def main():
             parts.append(f'<text x="{sx + s / 2:g}" y="{yy + 84}" {font} font-size="12" fill="#8a8a8a" text-anchor="middle">{s}px</text>')
             sx += s + 26
         yy += 120
-        label = f"{chr(65 + i)} · {a.names[i] if i < len(a.names) else os.path.splitext(os.path.basename(f))[0]}"
+        raw = a.names[i] if i < len(a.names) else os.path.splitext(os.path.basename(f))[0]
+        label = concept_label(raw, i)
         parts.append(f'<text x="{inner_x}" y="{yy}" {font} font-size="26" font-weight="700" '
                      f'fill="{"#161616"}">{html.escape(label)}</text>')
         if rec:
@@ -125,7 +213,8 @@ def main():
                          f'letter-spacing="1.5">RECOMMENDED</text>')
             yy += 28
         note = a.notes[i] if i < len(a.notes) else ""
-        for k, line in enumerate(wrap(note, int(inner_w / 9.6))[:3]):
+        # card_h already reserves exactly len(wrap(note)) lines, so draw them all
+        for k, line in enumerate(wrap(note, int(inner_w / 9.5))):
             parts.append(f'<text x="{inner_x}" y="{yy + 34 + k * 26}" {font} font-size="19" fill="#555">{html.escape(line)}</text>')
     doc = (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
            f'width="{W}" height="{H:g}" viewBox="0 0 {W} {H:g}">{filt}{"".join(parts)}</svg>\n')
