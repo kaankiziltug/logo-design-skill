@@ -11,6 +11,7 @@ Examples:
   python3 scripts/search_library.py --subject "bird" --format paths
   python3 scripts/search_library.py --industry payments-fintech --summary
   python3 scripts/search_library.py --query cloud --type pictorial --format json
+  python3 scripts/search_library.py --near-color "#0F7C80" --industry payments-fintech   # who owns this colour already?
   python3 scripts/search_library.py --list-values          # show every allowed filter value
 
 Filters combine with AND. Multi-value filters (--technique, --geometry) accept a comma list and require all.
@@ -31,6 +32,11 @@ def load_catalog():
         sys.exit("catalog.json not found - run scripts/build_catalog.py first")
     with open(svglib.CATALOG_PATH, encoding="utf-8") as fh:
         return json.load(fh)
+
+
+def nearest(r, color):
+    """(distance, colour) of the logo colour closest to the given one."""
+    return min(((svglib.color_distance(color, c), c) for c in r.get("colors", [])), default=(float("inf"), None))
 
 
 def matches(r, a):
@@ -67,6 +73,8 @@ def matches(r, a):
     if a.no_gradient and r.get("gradients"):
         return False
     if a.subject and a.subject.lower() not in (r.get("subject") or "").lower():
+        return False
+    if a.near_color and nearest(r, a.near_color)[0] > a.max_distance:
         return False
     if a.query:
         hay = " ".join([r.get("file", ""), r.get("subject") or "", r.get("note") or "", " ".join(r.get("mood", []))]).lower()
@@ -112,6 +120,9 @@ def main():
     ap.add_argument("--industry", help="e.g. developer-tools, payments-fintech, database-data")
     ap.add_argument("--color", help="colour family present anywhere: red|orange|yellow|green|cyan|blue|purple|pink|black|white|gray")
     ap.add_argument("--primary-color", help="dominant family: a hue, 'multi' or 'mono'")
+    ap.add_argument("--near-color", metavar="HEX", help="logos that use a colour close to this one, closest first")
+    ap.add_argument("--max-distance", type=float, default=15,
+                    help="how far --near-color reaches (CIE76; 5 = nearly the same, 25 = clearly different; default 15)")
     ap.add_argument("--max-colors", type=int)
     ap.add_argument("--min-colors", type=int)
     ap.add_argument("--aspect", help="square|wide|horizontal|extra-wide|tall")
@@ -128,6 +139,11 @@ def main():
     ap.add_argument("--summary", action="store_true", help="aggregate view: conventions of the matching set")
     ap.add_argument("--list-values", action="store_true", help="print allowed values for every filter")
     a = ap.parse_args()
+    if a.near_color:
+        color = svglib.normalize_color(a.near_color)
+        if not color:
+            ap.error(f"--near-color needs a colour such as '#0F7C80', not '{a.near_color}'")
+        a.near_color = color
 
     cat = load_catalog()
     if a.list_values:
@@ -176,6 +192,8 @@ def main():
 
     rows = [r for r in cat if matches(r, a)]
     rows.sort(key=lambda r: (not r.get("exemplary"), r.get("anchors", 0)))
+    if a.near_color:
+        rows.sort(key=lambda r: nearest(r, a.near_color)[0])
     if a.summary:
         summary(rows, len(cat))
         return
@@ -192,7 +210,8 @@ def main():
             kind = r.get("mark_type") or "?"
             if r.get("symbol_type"):
                 kind += "/" + r["symbol_type"]
-            print(f"{star} {r['file']:34s} {kind:22s} {r.get('n_colors', 0):2d}c  {(r.get('subject') or '')[:48]}")
+            print(f"{star} {r['file']:34s} {kind:22s} {r.get('n_colors', 0):2d}c  {(r.get('subject') or '')[:48]}"
+                  + ("  · {1} (distance {0:.0f})".format(*nearest(r, a.near_color)) if a.near_color else ""))
             if r.get("note") and r.get("exemplary"):
                 print(f"      ↳ {r['note']}")
 

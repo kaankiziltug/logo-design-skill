@@ -122,6 +122,8 @@ not recommendations:
   pairing, or form.
 
 Explore by colour: `python3 scripts/search_library.py --color orange --type pictorial --format table`.
+Before you settle on a colour, see who already uses it:
+`python3 scripts/search_library.py --near-color "#0F7C80" --industry payments-fintech`.
 
 ## 9. Palette specification template
 
