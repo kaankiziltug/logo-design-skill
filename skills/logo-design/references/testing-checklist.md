@@ -1,8 +1,8 @@
 # Testing Checklist
 
 A logo is only finished when it has survived these tests. Most can be run with
-`scripts/svg_audit.py` (structure and geometry) and `scripts/preview_sheet.py` (visual tests); the rest need
-judgement. Run them on every concept before presenting and again on the final artwork.
+`scripts/svg_audit.py` (structure, geometry and neighbouring colours of similar value) and
+`scripts/preview_sheet.py` (visual tests); the rest need judgement. Run them on every concept before presenting and again on the final artwork.
 
 ## 1. Scale
 - [ ] **16 px favicon**: the core idea survives; no mush. If not, design a simplified small-size version

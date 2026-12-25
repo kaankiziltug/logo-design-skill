@@ -74,7 +74,8 @@ Use the colour wheel as a generator, then refine by eye:
   systems. Balance by letting one colour dominate.
 - **Monochromatic** — one hue in several tints/shades. Elegant; relies on value contrast.
 - Think in **hue, saturation, value**: most palette problems are value problems (two colours of similar lightness
-  blur together, especially in greyscale or for colour-blind viewers).
+  blur together, especially in greyscale or for colour-blind viewers). `scripts/svg_audit.py` lists neighbouring
+  colours whose value is almost the same.
 
 ## 5. How many colours?
 
