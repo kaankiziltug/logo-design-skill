@@ -5,6 +5,7 @@ anchor counts, bounding boxes, straight-segment angles and tiny sub-paths. Pytho
 """
 import base64
 import colorsys
+import copy
 import math
 import os
 import re
@@ -47,7 +48,64 @@ def load_svg(path):
     with open(path, encoding="utf-8", errors="ignore") as fh:
         raw = fh.read()
     root = ET.fromstring(raw)
+    expand_uses(root)
     return raw, root
+
+
+def expand_uses(root, limit=20000):
+    """Replace every <use> in the parsed tree with a <g> that holds a copy of what it points to.
+
+    The audit and the exports then measure and colour those shapes like any other. The SVG text is not changed.
+    """
+    if not any(local(el.tag) == "use" for el in root.iter()):
+        return
+    originals = {el.get("id"): copy.deepcopy(el) for el in root.iter() if el.get("id")}
+    made = 0
+
+    def expand(parent, open_ids):
+        nonlocal made
+        for i, el in enumerate(list(parent)):
+            if local(el.tag) != "use":
+                expand(el, open_ids)
+                continue
+            ref = (el.get("href") or el.get("{http://www.w3.org/1999/xlink}href") or "").strip()
+            target = originals.get(ref[1:]) if ref.startswith("#") else None
+            if target is None or ref in open_ids or made > limit:  # external file, loop, or far too many copies
+                continue
+            ns = el.tag[:-3]
+            move = f"translate({_length(el, 'x')} {_length(el, 'y')})"
+            group = ET.Element(ns + "g", {k: v for k, v in el.attrib.items()
+                                          if local(k) not in ("href", "id", "x", "y", "width", "height")})
+            clone = copy.deepcopy(target)
+            if local(clone.tag) in ("symbol", "svg"):
+                move += " " + _symbol_fit(clone, el)
+                clone.tag = ns + "g"
+                for k in ("viewBox", "width", "height", "x", "y", "preserveAspectRatio"):
+                    clone.attrib.pop(k, None)
+            group.set("transform", f"{el.get('transform', '')} {move}".strip())
+            group.append(clone)
+            made += sum(1 for _ in clone.iter())
+            expand(group, open_ids | {ref})
+            group.tail = el.tail
+            parent[i] = group
+
+    expand(root, frozenset())
+
+
+def _length(el, name, default=0.0):
+    m = re.match(r"\s*([-+]?(?:\d*\.\d+|\d+))(?:px)?\s*$", el.get(name) or "")
+    return float(m.group(1)) if m else default
+
+
+def _symbol_fit(symbol, use):
+    """Transform that fits a symbol's viewBox into the width/height of the <use>, centred (the SVG default)."""
+    vb = view_box(symbol) if symbol.get("viewBox") else None
+    if not vb or not vb[2] or not vb[3]:
+        return ""
+    w = _length(use, "width", _length(symbol, "width", vb[2]))
+    h = _length(use, "height", _length(symbol, "height", vb[3]))
+    s = min(w / vb[2], h / vb[3])
+    return f"translate({(w - vb[2] * s) / 2 - vb[0] * s} {(h - vb[3] * s) / 2 - vb[1] * s}) scale({s})"
 
 
 def svg_data_uri(path):
