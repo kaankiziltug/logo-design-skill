@@ -102,7 +102,8 @@ Use the colour wheel as a generator, then refine by eye:
 - Test colour pairs for contrast. For logos, WCAG does not strictly apply, but any text within the lockup (and taglines)
   should aim for at least **3 : 1** against its background; body-size text needs 4.5 : 1.
 - Don't encode meaning in colour alone (red vs green segments may be indistinguishable to ~8 % of men). Check a
-  greyscale version: segments should still separate by value.
+  greyscale version: segments should still separate by value. `scripts/preview_sheet.py` also shows the mark as
+  viewers with protanopia, deuteranopia and tritanopia see it.
 - Yellow, light cyan and pale pastels on white fail contrast; give them a dark companion or a dark version.
 
 ## 8. Library data (1,400+ real-world logos)
