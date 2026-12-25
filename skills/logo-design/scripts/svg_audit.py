@@ -9,8 +9,9 @@ Usage:
   python3 scripts/svg_audit.py logo.svg [more.svg ...]
   python3 scripts/svg_audit.py logo.svg --json            # machine-readable
   python3 scripts/svg_audit.py logo.svg --bg "#0F7C80"    # also report contrast of colours on a background
+  python3 scripts/svg_audit.py final/*.svg --min-score 90 # exit code 1 when a file scores lower or has a FAIL
 
-Exit code is 0 unless a file cannot be parsed. Findings are advice, not law: a deliberate choice can
+Exit code is 0 unless a file cannot be parsed or misses --min-score. Findings are advice, not law: a deliberate choice can
 override a warning — but you should be able to say why.
 """
 import argparse
@@ -238,6 +239,8 @@ def main():
     ap.add_argument("files", nargs="+")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--bg", help="background colour to test contrast against, e.g. '#ffffff'")
+    ap.add_argument("--min-score", type=int, metavar="N",
+                    help="exit with 1 when a file scores below N or has a FAIL (for CI or a final check)")
     a = ap.parse_args()
     results, rc = [], 0
     for p in a.files:
@@ -254,6 +257,12 @@ def main():
                 print(f"\n=== {r['file']}\n✖ could not parse: {r['error']}")
             else:
                 print_report(r)
+    if a.min_score is not None:
+        missed = [r["file"] for r in results if "error" not in r and
+                  (r["score"] < a.min_score or any(f["level"] == "FAIL" for f in r["findings"]))]
+        if missed:
+            rc = 1
+            print(f"below --min-score {a.min_score} or with a FAIL: {', '.join(missed)}", file=sys.stderr)
     return rc
 
 
