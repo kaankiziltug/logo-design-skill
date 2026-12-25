@@ -85,6 +85,7 @@ def main():
         run("svg_audit (fixtures + library)", [S("svg_audit.py"), sym, lock] + [os.path.join(LIB, f) for f in lib],
             ["production-readiness score"])
         run("svg_audit --json", [S("svg_audit.py"), "--json", sym])
+        run("palette_table", [S("palette_table.py"), sym, "--color", "Ink=#14212B"], ["| Ink | #14212B |", "Contrast"])
         run("search_library near-miss filter", [S("search_library.py"), "--industry", "finance", "--limit", "3"],
             ["using 'finance-banking'"])
         run("search_library --summary", [S("search_library.py"), "--technique", "negative-space", "--summary"],

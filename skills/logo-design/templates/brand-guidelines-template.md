@@ -18,6 +18,8 @@ of the symbol's dot / the cap height of the wordmark>. The zone scales with the 
 | Symbol | <16 px> (use `-favicon` file) | <6 mm> |
 
 ## 4. Colour
+<`scripts/palette_table.py logo.svg --color "Name=#HEX"` writes the codes and the contrast of every pair>
+
 | Name | HEX | RGB | CMYK | Pantone |
 |---|---|---|---|---|
 | <Primary> | #… | … | … | … |

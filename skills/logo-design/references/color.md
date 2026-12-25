@@ -139,4 +139,5 @@ Explore by colour: `python3 scripts/search_library.py --color orange --type pict
 ### Logo colour versions
 Full colour on white · Reversed (white) on Harbor Teal / Ink · One-colour Ink · One-colour white
 ```
+`scripts/palette_table.py` fills in the HEX and RGB columns and lists the contrast of every colour pair.
 (Pantone matches are approximations — verify against a physical guide before print production.)
