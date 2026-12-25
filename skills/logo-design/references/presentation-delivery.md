@@ -54,6 +54,10 @@ client presentation (round 2, or when the user asks for one), use `scripts/prese
 5. **Recommendation** — which one you recommend and why (the designer is the expert; have a point of view).
 6. **Next steps** — what happens after a choice; what feedback you need.
 
+**Right-to-left clients** (Arabic, Hebrew, Persian, Urdu): write the names, ideas and brief in the client's language and both
+`concept_sheet.py` and `presentation_board.py` lay the page out from the right. For the board also set `"lang"` and, because an
+e-mail or social name cannot be taken from non-Latin letters, `"handle"`. The board's own headings stay in English.
+
 Keep the logo's role in perspective: a logo cannot carry deep brand stories. The aim is to communicate something about
 the brand quickly and simply; the rest is the job of the identity system and the brand's actions.
 
