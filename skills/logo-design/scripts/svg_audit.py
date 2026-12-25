@@ -2,7 +2,8 @@
 """Audit a logo SVG against logo-design principles and production rules.
 
 Checks structure (viewBox, title, text/raster/filters), colour discipline, complexity versus the
-reference library, near-miss angles (lines 0.3–3° off a clean angle), tiny details that vanish when small,
+reference library, neighbouring colours that merge in greyscale, near-miss angles (lines 0.3–3° off a clean
+angle), tiny details that vanish when small,
 padding/centring inside the viewBox, strokes that should be expanded, and white "fake knockouts".
 
 Usage:
@@ -25,6 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import svglib  # noqa: E402
 
 CLEAN_ANGLES = [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180]
+SIMILAR_VALUE = 1.2  # luminance contrast below which two colours are hard to tell apart in greyscale
 
 
 def load_stats():
@@ -115,6 +117,20 @@ def audit(path, bg=None):
         add("WARN", "white-knockout", f"{knock} white shape(s) are painted on top of coloured shapes. If they are meant as "
             "holes, they will show as white blobs on coloured/photo backgrounds and break one-colour versions — make real "
             "holes (fill-rule=\"evenodd\" or subtracted paths). Ignore if the white is deliberate (e.g. a symbol on a tile).")
+    # neighbouring shapes whose colours differ in hue but not in value
+    merging = {}
+    for i, (_, bb_a, fill_a) in enumerate(boxes):
+        for _, bb_b, fill_b in boxes[:i]:
+            if (fill_a and fill_b and "url" not in (fill_a, fill_b) and fill_a != fill_b
+                    and bb_a[0] <= bb_b[2] and bb_b[0] <= bb_a[2] and bb_a[1] <= bb_b[3] and bb_b[1] <= bb_a[3]):
+                ratio = svglib.contrast_ratio(fill_a, fill_b)
+                if ratio < SIMILAR_VALUE:
+                    merging[tuple(sorted((fill_a, fill_b)))] = ratio
+    if merging:
+        ex = ", ".join(f"{a_} / {b_} ({r:.2f}:1)" for (a_, b_), r in sorted(merging.items(), key=lambda x: x[1])[:4])
+        add("INFO", "similar-value", f"{len(merging)} pair(s) of neighbouring colours have almost the same value: {ex}"
+            f"{' …' if len(merging) > 4 else ''}. They can merge in greyscale or for colour-blind viewers — make one lighter "
+            "or darker, or separate the shapes with a gap.")
     all_white = bool(colors) and all(svglib.lightness(c) > 0.9 for c in colors)
     if bg:
         bgc = svglib.normalize_color(bg)
