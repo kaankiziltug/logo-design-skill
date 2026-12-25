@@ -584,6 +584,25 @@ def resolve_paint(el, parents, prop="fill"):
     return "#000000" if prop == "fill" else None
 
 
+def stroke_widths(root):
+    """Width of every visible stroke in document units; strokes in the colour of the shape's own fill are left out."""
+    parents = {c: p for p in root.iter() for c in p}
+    out = []
+    for el, m in iter_shapes(root):
+        stroke = resolve_paint(el, parents, "stroke")
+        if stroke is None or stroke == resolve_paint(el, parents, "fill"):
+            continue
+        node, value = el, None
+        while node is not None and value is None:
+            value = style_props(node).get("stroke-width", node.get("stroke-width"))
+            node = parents.get(node)
+        num = NUM_RE.match((value or "1").strip())
+        width = (float(num.group(0)) if num else 1.0) * math.sqrt(abs(m[0] * m[3] - m[1] * m[2]))
+        if width > 0:
+            out.append(width)
+    return out
+
+
 def painted_shape_boxes(root):
     """List of (element, bbox, fill) for visible shapes, in document (paint) order."""
     parents = {c: p for p in root.iter() for c in p}

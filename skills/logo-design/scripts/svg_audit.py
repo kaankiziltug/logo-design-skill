@@ -133,6 +133,17 @@ def audit(path, bg=None):
         s = props.get("stroke", el.get("stroke"))
         if s and s.strip().lower() not in ("none", "transparent"):
             stroked += 1
+    widths = sorted({round(w, 2) for w in svglib.stroke_widths(root)})
+    if widths and vb:
+        limit = vb[3] / 32 if info["aspect_class"] in ("wide", "horizontal", "extra-wide") else max(vb[2], vb[3]) / 48
+        thin = [w for w in widths if w < limit]
+        if thin:
+            add("WARN", "thin-stroke", f"Stroke width {', '.join(f'{w:g}' for w in thin)} is under {limit:.1f} units, about "
+                f"1 px at {32 if limit == vb[3] / 32 else 48} px: a hairline that vanishes when small and is hard to cut or embroider.")
+        close = [(a_, b_) for a_, b_ in zip(widths, widths[1:]) if b_ - a_ <= 0.1 * b_]
+        if close:
+            add("INFO", "near-miss-stroke", "Stroke widths that almost match: " + ", ".join(f"{a_:g} / {b_:g}" for a_, b_ in close)
+                + ". Use one width, or a clear difference.")
     if stroked:
         add("INFO", "strokes", f"{stroked} element(s) with strokes. Expand strokes to filled outlines in the master so "
             "the mark scales and cuts predictably (or document that it is a stroke-based variant).")
