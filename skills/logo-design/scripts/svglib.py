@@ -519,8 +519,83 @@ def view_box(root):
     return None
 
 
+def _inherited(el, parents, prop, default):
+    node = el
+    while node is not None:
+        v = style_props(node).get(prop, node.get(prop))
+        if v is not None and v.strip().lower() != "inherit":
+            return v.strip().lower()
+        node = parents.get(node)
+    return default
+
+
+def _number(value, default):
+    m = NUM_RE.match(value)
+    return float(m.group(0)) if m else default
+
+
+def stroke_bbox(el, m, parents):
+    """Bounding box of an element's stroke in document coordinates, with its caps and joins; None without a stroke."""
+    if resolve_paint(el, parents, "stroke") is None:
+        return None
+    half = _number(_inherited(el, parents, "stroke-width", "1"), 1.0) / 2
+    if half <= 0:
+        return None
+    cap = _inherited(el, parents, "stroke-linecap", "butt")
+    join = _inherited(el, parents, "stroke-linejoin", "miter")
+    limit = _number(_inherited(el, parents, "stroke-miterlimit", "4"), 4.0)
+    pen = (half * math.hypot(m[0], m[2]), half * math.hypot(m[1], m[3]))  # half-size of a round pen after the transform
+    box = None
+
+    def add(x, y, dx=0.0, dy=0.0):
+        nonlocal box
+        px, py = apply(m, (x, y))
+        box = union_bbox(box, (px - dx, py - dy, px + dx, py + dy))
+
+    for sp in shape_to_subpaths(el):
+        edges, corners = [], set()  # corners: indexes of edges that start at a real join, not inside a sampled curve
+        for seg in sp:
+            pts = segment_points(seg)
+            first = True
+            for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                length = math.hypot(x1 - x0, y1 - y0)
+                if length > 1e-9:
+                    if first:
+                        corners.add(len(edges))
+                        first = False
+                    edges.append((x0, y0, x1, y1, (x1 - x0) / length, (y1 - y0) / length))
+        if not edges:
+            continue
+        closed = math.hypot(edges[0][0] - edges[-1][2], edges[0][1] - edges[-1][3]) < 1e-6
+        for i, (x0, y0, x1, y1, ux, uy) in enumerate(edges):
+            for x, y in ((x0, y0), (x1, y1)):
+                add(x - uy * half, y + ux * half)
+                add(x + uy * half, y - ux * half)
+            if i == 0 and not closed:
+                continue
+            if i not in corners or join == "round":
+                add(x0, y0, *pen)
+            elif join.startswith("miter"):
+                vx, vy = edges[i - 1][4:]
+                half_turn = math.acos(max(-1.0, min(1.0, ux * vx + uy * vy))) / 2
+                reach = math.cos(half_turn)  # = sin(corner angle / 2)
+                if half_turn > 1e-6 and reach * limit >= 1:
+                    dx, dy = vx - ux, vy - uy
+                    k = half / reach / math.hypot(dx, dy)
+                    add(x0 + dx * k, y0 + dy * k)
+        if not closed and cap in ("round", "square"):
+            for x, y, dx, dy in (edges[0][:2] + (-edges[0][4], -edges[0][5]), edges[-1][2:]):
+                if cap == "round":
+                    add(x, y, *pen)
+                else:
+                    add(x + (dx - dy) * half, y + (dy + dx) * half)
+                    add(x + (dx + dy) * half, y + (dy - dx) * half)
+    return box
+
+
 def document_geometry(root):
-    """Return dict with anchors, bbox, straight segments (angle/length) and subpath boxes."""
+    """Return dict with anchors, bbox (strokes included), straight segments (angle/length) and subpath boxes."""
+    parents = {c: p for p in root.iter() for c in p}
     anchors = 0
     bbox = None
     lines = []
@@ -542,6 +617,7 @@ def document_geometry(root):
             if bb:
                 sub_boxes.append(bb)
                 bbox = union_bbox(bbox, bb)
+        bbox = union_bbox(bbox, stroke_bbox(el, m, parents))
     return {"anchors": anchors, "bbox": bbox, "lines": lines, "subpath_boxes": sub_boxes}
 
 
