@@ -545,6 +545,12 @@ def document_geometry(root):
     return {"anchors": anchors, "bbox": bbox, "lines": lines, "subpath_boxes": sub_boxes}
 
 
+def document_points(root):
+    """Points along every visible outline, in document coordinates (curves are sampled)."""
+    return [apply(m, p) for el, m in iter_shapes(root) for sp in shape_to_subpaths(el)
+            for seg in sp for p in segment_points(seg)]
+
+
 def element_counts(root):
     counts = {}
     for el in root.iter():

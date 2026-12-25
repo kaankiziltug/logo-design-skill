@@ -5,9 +5,11 @@ SVG variants (next to the master, or in --out-dir):
   <name>-black.svg          one-colour black (all paint -> #000000; gradients flattened)
   <name>-white.svg          one-colour white, for dark backgrounds
   <name>-mono-<hex>.svg     one-colour in a brand colour (repeatable --mono)
-  <name>-square.svg         mark centred on a 256×256 canvas with padding (avatar / social master)
+  <name>-square.svg         mark centred on a 256×256 canvas with padding (general square master)
   <name>-favicon.svg        tight square version for browser tabs (works as favicon.svg)
   <name>-app-icon.svg       mark in white (or --icon-fg) on a rounded-square tile (--icon-bg)
+  <name>-social-avatar.svg  the same tile with square corners and the whole mark inside the circle that social
+                            platforms crop to
 
 Raster (needs any backend of render_png.py: cairosvg, rsvg-convert, inkscape, Chrome/Chromium, or macOS Quick Look):
   --png 32 512 1024         PNGs of every SVG variant written (transparent)
@@ -25,12 +27,13 @@ Notes:
 - One-colour conversion replaces every fill/stroke/stop colour. White shapes used as fake cut-outs become
   blobs: fix the master with real holes (fill-rule="evenodd"), or use --keep-white.
 - Reversed (white) marks look heavier (irradiation); for critical uses thin the white geometry by hand.
-- Small sizes deserve a simplified drawing: pass it with --favicon-source (used for favicon/app icon/web icons).
-- Optical centring: --optical-offset -0.02 nudges square/app-icon/favicon marks up by 2 % of the canvas.
+- Small sizes deserve a simplified drawing: pass it with --favicon-source (used for favicon/app icon/social avatar/web icons).
+- Optical centring: --optical-offset -0.02 nudges square/app-icon/avatar/favicon marks up by 2 % of the canvas.
 """
 import argparse
 import html
 import json
+import math
 import os
 import re
 import sys
@@ -105,6 +108,16 @@ def square_wrap(raw, root, padding=0.1, bg=None, radius=0.0, fg=None, symbol_sca
             f'{tile}<g transform="translate({tx:g} {ty:g}) scale({s:g})"{carried}>{body}</g></svg>')
 
 
+def avatar_scale(root, offset=0.0, safe=0.8):
+    """symbol_scale that keeps the whole mark inside `safe` × the circle a platform crops a square avatar to."""
+    bb = svglib.document_geometry(root)["bbox"]
+    if not bb or max(bb[2] - bb[0], bb[3] - bb[1]) == 0:
+        return safe
+    cx, cy = (bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2
+    reach = max(math.hypot(x - cx, y - cy) for x, y in svglib.document_points(root))
+    return max(bb[2] - bb[0], bb[3] - bb[1]) * (safe / 2 - abs(offset)) / reach
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("master")
@@ -112,13 +125,13 @@ def main():
     ap.add_argument("--name", help="base name for outputs (default: master file name)")
     ap.add_argument("--title", help="accessible <title> for every output, e.g. 'Harbor logo'")
     ap.add_argument("--mono", action="append", default=[], help="extra one-colour version(s), e.g. '#0F7C80'")
-    ap.add_argument("--icon-bg", default="#111111", help="app-icon / apple-touch / maskable tile colour")
+    ap.add_argument("--icon-bg", default="#111111", help="app-icon / social-avatar / apple-touch / maskable tile colour")
     ap.add_argument("--icon-fg", default="#ffffff", help="mark colour on tiles ('keep' = original colours)")
     ap.add_argument("--icon-scale", type=float, default=0.62, help="mark size on the app-icon tile (0.55–0.7 typical)")
     ap.add_argument("--optical-offset", type=float, default=0.0, help="vertical nudge for square outputs (fraction; negative = up)")
-    ap.add_argument("--favicon-source", help="simplified small-size drawing used for favicon/app-icon/web icons")
+    ap.add_argument("--favicon-source", help="simplified small-size drawing used for favicon/app-icon/social-avatar/web icons")
     ap.add_argument("--keep-white", action="store_true", help="leave pure-white paint untouched in one-colour versions")
-    ap.add_argument("--only", nargs="*", help="subset: black white mono square favicon app-icon")
+    ap.add_argument("--only", nargs="*", help="subset: black white mono square favicon app-icon social-avatar")
     ap.add_argument("--png", nargs="*", type=int, default=[], help="PNG sizes for every SVG variant written")
     ap.add_argument("--web-icons", action="store_true", help="favicon.ico + PNG icon set + webmanifest + head snippet")
     a = ap.parse_args()
@@ -128,7 +141,7 @@ def main():
     out_dir = a.out_dir or os.path.dirname(os.path.abspath(a.master))
     os.makedirs(out_dir, exist_ok=True)
     base = a.name or os.path.splitext(os.path.basename(a.master))[0]
-    want = set(a.only) if a.only else {"black", "white", "mono", "square", "favicon", "app-icon"}
+    want = set(a.only) if a.only else {"black", "white", "mono", "square", "favicon", "app-icon", "social-avatar"}
     fg = None if a.icon_fg == "keep" else a.icon_fg
     written = []
 
@@ -157,6 +170,10 @@ def main():
     if "app-icon" in want:
         write("app-icon", square_wrap(small_raw, small_root, bg=a.icon_bg, radius=0.225, fg=fg,
                                       symbol_scale=a.icon_scale, offset=a.optical_offset, title=a.title))
+    if "social-avatar" in want:
+        write("social-avatar", square_wrap(small_raw, small_root, bg=a.icon_bg, fg=fg,
+                                           symbol_scale=avatar_scale(small_root, a.optical_offset),
+                                           offset=a.optical_offset, title=a.title))
 
     colors = svglib.collect_colors(root)
     if any(svglib.lightness(c) > 0.97 for c in colors) and len(colors) > 1:
