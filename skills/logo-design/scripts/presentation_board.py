@@ -263,10 +263,15 @@ ALL_MOCKUPS = ["payment-card", "business-card", "app-icon", "website", "signage"
 def pick_mockups(spec):
     if spec.get("mockups"):
         chosen = [m for m in spec["mockups"] if m in ALL_MOCKUPS]
+        unknown = [str(m) for m in spec["mockups"] if m not in ALL_MOCKUPS]
+        if unknown:
+            print(f"note: unknown mockup(s) left out: {', '.join(unknown)} — see --list-mockups")
     else:
         ind = str(spec.get("industry", "")).lower()
         key = ind if ind in PRESETS else ALIASES.get(ind, ind)   # a real preset name always wins over an alias
         chosen = PRESETS.get(key, PRESETS["services"])
+        if ind and key not in PRESETS:
+            print(f"note: no mockup set for industry '{ind}', so 'services' is used — see --list-mockups, or list \"mockups\"")
     return chosen[:6] if len(chosen) >= 6 else (chosen + [m for m in PRESETS["services"] if m not in chosen])[:6]
 
 
