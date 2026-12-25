@@ -33,7 +33,7 @@ import time
 
 sys.dont_write_bytecode = True  # keep the skill folder clean (no __pycache__)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import svglib  # noqa: E402,F401  (sets UTF-8 console output)
+import svglib  # noqa: E402  (also sets UTF-8 console output)
 
 CHROME_CANDIDATES = [
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -308,7 +308,7 @@ def main():
     ap.add_argument("--width", type=int)
     ap.add_argument("--height", type=int)
     ap.add_argument("--padding", type=float, default=0.0, help="padding as a fraction of the canvas (0–0.4)")
-    ap.add_argument("--bg", help="background colour (default transparent)")
+    ap.add_argument("--bg", type=svglib.css_color, help="background colour (default transparent)")
     ap.add_argument("--backend", choices=sorted(BACKENDS), help="force a backend")
     ap.add_argument("--ico", help="write a favicon .ico from the (first) input")
     ap.add_argument("--ico-sizes", nargs="*", type=int, default=[16, 32, 48])

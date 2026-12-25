@@ -3,6 +3,7 @@
 Parses SVG structure, colours, transforms and path geometry well enough to audit logos:
 anchor counts, bounding boxes, straight-segment angles and tiny sub-paths. Python 3.8+.
 """
+import argparse
 import base64
 import colorsys
 import math
@@ -95,6 +96,20 @@ def normalize_color(value):
             vals.append(round(float(comp[:-1]) * 2.55) if comp.endswith("%") else round(float(comp)))
         return "#%02x%02x%02x" % tuple(max(0, min(255, c)) for c in vals)
     return None
+
+
+def css_color(value):
+    """argparse type for colour options: adds a missing # and refuses text that is not a colour.
+
+    A browser ignores a colour it cannot read, so a typo would only show as a black or empty tile in the result.
+    """
+    v = str(value).strip()
+    if re.fullmatch(r"[0-9a-fA-F]{3}|[0-9a-fA-F]{6}", v):
+        return "#" + v
+    if re.fullmatch(r"#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|[a-zA-Z]+"
+                    r"|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([\w.,%\s/+-]+\)", v):
+        return v
+    raise argparse.ArgumentTypeError(f"{value!r} is not a colour; write it like #0F7C80")
 
 
 def style_props(el):

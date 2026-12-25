@@ -197,7 +197,7 @@ def main():
     ap.add_argument("-o", "--out", default="logo-preview.html")
     ap.add_argument("--name", help="brand name (used in mock contexts)")
     ap.add_argument("--names", nargs="*", help="labels per file (default: file names)")
-    ap.add_argument("--brand-color", help="brand colour for background/app-icon tests (default: most saturated colour in the first logo, else dark grey)")
+    ap.add_argument("--brand-color", type=svglib.css_color, help="brand colour for background/app-icon tests (default: most saturated colour in the first logo, else dark grey)")
     ap.add_argument("--refs", nargs="*", default=[], help="reference SVGs for the shelf test")
     ap.add_argument("--refs-industry", help="pull shelf references from the library by industry")
     ap.add_argument("--refs-count", type=int, default=11)
