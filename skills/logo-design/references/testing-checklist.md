@@ -62,7 +62,7 @@ judgement. Run them on every concept before presenting and again on the final ar
 - [ ] App icon: optically sized inside the platform's rounded tile; no fine text.
 - [ ] Social avatars: survives circular crop.
 - [ ] Master file: vector only, text outlined, strokes expanded, no filters/raster, clean viewBox
-      (`svg_audit.py` score ≥ ~90 with no FAIL).
+      (`svg_audit.py` score ≥ ~90 with no FAIL; `--min-score 90` turns that into an exit code).
 
 ## 7. Context
 - [ ] Shown in 5–6 **realistic mockups relevant to the business** (a café's cup, not a gym bag), in a consistent
