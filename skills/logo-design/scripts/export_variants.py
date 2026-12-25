@@ -105,6 +105,9 @@ def square_wrap(raw, root, padding=0.1, bg=None, radius=0.0, fg=None, symbol_sca
             f'{tile}<g transform="translate({tx:g} {ty:g}) scale({s:g})"{carried}>{body}</g></svg>')
 
 
+VARIANTS = ("black", "white", "mono", "square", "favicon", "app-icon")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("master")
@@ -118,7 +121,7 @@ def main():
     ap.add_argument("--optical-offset", type=float, default=0.0, help="vertical nudge for square outputs (fraction; negative = up)")
     ap.add_argument("--favicon-source", help="simplified small-size drawing used for favicon/app-icon/web icons")
     ap.add_argument("--keep-white", action="store_true", help="leave pure-white paint untouched in one-colour versions")
-    ap.add_argument("--only", nargs="*", help="subset: black white mono square favicon app-icon")
+    ap.add_argument("--only", nargs="*", choices=VARIANTS, metavar="VARIANT", help="subset: " + " ".join(VARIANTS))
     ap.add_argument("--png", nargs="*", type=int, default=[], help="PNG sizes for every SVG variant written")
     ap.add_argument("--web-icons", action="store_true", help="favicon.ico + PNG icon set + webmanifest + head snippet")
     a = ap.parse_args()
@@ -128,7 +131,9 @@ def main():
     out_dir = a.out_dir or os.path.dirname(os.path.abspath(a.master))
     os.makedirs(out_dir, exist_ok=True)
     base = a.name or os.path.splitext(os.path.basename(a.master))[0]
-    want = set(a.only) if a.only else {"black", "white", "mono", "square", "favicon", "app-icon"}
+    want = set(a.only or VARIANTS)
+    if a.only and "mono" in want and not a.mono:
+        print("note: no one-colour brand version written — give its colour with --mono")
     fg = None if a.icon_fg == "keep" else a.icon_fg
     written = []
 
