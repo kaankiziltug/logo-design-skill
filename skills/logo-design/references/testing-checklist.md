@@ -30,7 +30,7 @@ judgement. Run them on every concept before presenting and again on the final ar
       religious symbols, and resemblance to hazard signs.
 - [ ] **Optical corrections** done: overshoot, bone effect, horizontal stroke thinning, optical centre.
 - [ ] **Geometry clean**: no near-miss angles, perfect primitives, consistent radii and stroke widths
-      (`svg_audit.py` flags near-miss angles and tiny details).
+      (`svg_audit.py` flags near-miss angles, tiny details, hairlines and stroke widths that almost match).
 - [ ] **Balance**: not accidentally tilted; weight distributed; proportions close to square for symbols.
 
 - [ ] **Letter test**: every customised letter still reads as the intended letter at first glance (ask: "what
