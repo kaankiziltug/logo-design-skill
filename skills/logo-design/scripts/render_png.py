@@ -30,6 +30,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import xml.etree.ElementTree as ET
 
 sys.dont_write_bytecode = True  # keep the skill folder clean (no __pycache__)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -172,15 +173,21 @@ def _chrome(svg_file, png, w, h):
 
 def screenshot_html(html_path, png, w, h):
     """Screenshot an HTML page (viewport w×h, transparent where the page is) with headless Chrome/Chromium."""
+    _run_chrome(html_path, png, "--screenshot", ["--default-background-color=00000000", f"--window-size={w},{h}"])
+
+
+def _run_chrome(html_path, dst, output_flag, options):
+    """Open a page in headless Chrome/Chromium, wait for the file that output_flag writes, and move it to dst."""
     chrome = find_chrome()
     if not chrome:
-        raise RuntimeError("no Chromium-based browser found for HTML screenshots")
+        raise RuntimeError("no Chromium-based browser found")
     html_path = os.path.abspath(html_path)
     with _tempdir() as tmp:
-        shot = os.path.join(tmp, "shot.png")  # never poll the destination: an older file may already exist there
+        # never poll the destination: an older file may already exist there; Chrome needs the .png for a screenshot
+        shot = os.path.join(tmp, "shot.pdf" if output_flag == "--print-to-pdf" else "shot.png")
         cmd = [chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
                "--no-default-browser-check", "--use-mock-keychain", "--password-store=basic", "--disable-extensions",
-               "--default-background-color=00000000", f"--window-size={w},{h}", f"--screenshot={shot}",
+               *options, f"{output_flag}={shot}",
                f"--user-data-dir={os.path.join(tmp, 'profile')}", "file://" + html_path]
         proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         deadline = time.time() + 45
@@ -195,13 +202,13 @@ def screenshot_html(html_path, png, w, h):
                 break
             time.sleep(0.25)
         try:
-            proc.wait(timeout=0.5)  # it may exit by itself after --screenshot; otherwise stop the whole tree
+            proc.wait(timeout=0.5)  # it may exit by itself when done; otherwise stop the whole tree
         except subprocess.TimeoutExpired:
             pass
         _stop(proc)
         if not os.path.exists(shot):
             raise RuntimeError("chrome produced no file")
-        shutil.move(shot, png)
+        shutil.move(shot, dst)
 
 
 def _qlmanage_once(svg_markup, w, h, tmp, name):
@@ -275,6 +282,58 @@ def render(svg_path, png_path, width, height, padding=0.0, bg=None, backend=None
                 try:
                     BACKENDS[name](wrapped, png_path, width, height)
                     if os.path.exists(png_path):
+                        return name
+                except Exception:  # retry, then try the next backend
+                    continue
+    return None
+
+
+# ----------------------------------------------------------------------------- PDF
+
+def _cairosvg_pdf(svg_file, pdf, w, h):
+    import cairosvg  # type: ignore
+    cairosvg.svg2pdf(url=svg_file, write_to=pdf)
+
+
+def _rsvg_pdf(svg_file, pdf, w, h):
+    subprocess.run(["rsvg-convert", "-f", "pdf", "-o", pdf, svg_file], check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def _inkscape_pdf(svg_file, pdf, w, h):
+    subprocess.run(["inkscape", svg_file, "--export-type=pdf", f"--export-filename={pdf}"],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def _chrome_pdf(svg_file, pdf, w, h):
+    with open(svg_file, encoding="utf-8") as fh:
+        markup = fh.read()
+    page = (f"<!doctype html><html><head><meta charset='utf-8'><style>@page{{size:{w}px {h}px;margin:0}}"
+            f"html,body{{margin:0;height:{h}px;overflow:hidden}}svg{{display:block}}</style></head><body>{markup}</body></html>")
+    with _tempdir() as tmp:
+        html_path = os.path.join(tmp, "print.html")
+        with open(html_path, "w", encoding="utf-8") as fh:
+            fh.write(page)
+        _run_chrome(html_path, pdf, "--print-to-pdf", ["--no-pdf-header-footer"])
+
+
+PDF_BACKENDS = {"cairosvg": _cairosvg_pdf, "rsvg-convert": _rsvg_pdf, "inkscape": _inkscape_pdf, "chrome": _chrome_pdf}
+
+
+def render_pdf(svg_path, pdf_path, backend=None):
+    """Write the SVG as a one-page vector PDF the size of its viewBox. Returns the backend used, or None."""
+    with open(svg_path, encoding="utf-8", errors="ignore") as fh:
+        vb = svglib.view_box(ET.fromstring(fh.read())) or (0, 0, 256, 256)
+    w, h = max(1, round(vb[2])), max(1, round(vb[3]))
+    with _tempdir() as tmp:
+        wrapped = os.path.join(tmp, "wrapped.svg")
+        with open(wrapped, "w", encoding="utf-8") as fh:
+            fh.write(wrap_svg(svg_path, w, h))
+        for name in [backend] if backend else [b for b in available_backends() if b in PDF_BACKENDS]:
+            for _attempt in range(2 if name == "chrome" else 1):
+                try:
+                    PDF_BACKENDS[name](wrapped, pdf_path, w, h)
+                    if os.path.exists(pdf_path):
                         return name
                 except Exception:  # retry, then try the next backend
                     continue
