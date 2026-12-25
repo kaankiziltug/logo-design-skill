@@ -46,6 +46,18 @@ PAINT_CSS = re.compile(r'\b(fill|stroke|stop-color)\s*:\s*([^;"}]+)')
 
 
 def recolor(raw, color, keep_white=False):
+    # Paint inside a <mask> decides what is shown and what is cut out, so set the masks aside and put them back unchanged.
+    # A mask without its own fill inherits from the root, which gets a new one below: give it the fill it had.
+    root = re.search(r"""<svg\b[^>]*\sfill=(["'])(.*?)\1""", raw)
+    mask_fill = f'<mask fill="{root.group(2) if root else "#000000"}"'
+    masks = []
+
+    def set_aside(m):
+        masks.append(re.sub(r"<mask\b(?![^>]*\sfill\s*=)", mask_fill, m.group(0), count=1))
+        return "\0"
+
+    raw = re.sub(r"<mask\b(?:[^>]*[^>/])?>.*?</mask>", set_aside, raw, flags=re.S)
+
     def swap(value):
         v = value.strip()
         low = v.lower()
@@ -62,7 +74,7 @@ def recolor(raw, color, keep_white=False):
     raw = PAINT_CSS.sub(lambda m: f"{m.group(1)}:{swap(m.group(2))}", raw)
     # Unpainted shapes default to black; give the root a fill so they follow the new colour.
     raw = re.sub(r"<svg\b(?![^>]*\bfill=)", f'<svg fill="{color}"', raw, count=1)
-    return raw
+    return re.sub("\0", lambda m: masks.pop(0), raw)
 
 
 def set_title(raw, title):
