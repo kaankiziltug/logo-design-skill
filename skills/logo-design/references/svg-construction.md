@@ -33,7 +33,8 @@ minimal, and easy for printers, developers and vector editors to use.
 - **Padding**: leave consistent padding inside the viewBox (≈ 4–8 % of the size for symbols) or crop tight and let
   the clear-space rule handle spacing — be consistent across the set.
 - **Integer or 1–2 decimal coordinates**. Excess precision (`127.99999`) bloats files and hides misalignment.
-- **Include `<title>`** for accessibility; keep IDs meaningful (`symbol`, `wordmark`).
+- **Include `<title>` and `role="img"`** for accessibility, so an inline logo is announced as one named image
+  (`export_variants.py --title` adds both); keep IDs meaningful (`symbol`, `wordmark`).
 - **Group logically**: `<g id="symbol">`, `<g id="wordmark">` so lockups can be recomposed.
 - One file per variant (see §7), named predictably: `brand-logo-horizontal-color.svg`, `brand-symbol-black.svg`.
 
