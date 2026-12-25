@@ -118,7 +118,8 @@ def main():
         if not ok:
             failures.append("presentation_board handles")
         run("export_variants (SVG)", [S("export_variants.py"), sym, "--out-dir", os.path.join(tmp, "export"),
-                                      "--mono", "#0F7C80", "--icon-bg", "#0F7C80"])
+                                      "--mono", "#0F7C80", "--icon-bg", "#0F7C80"],
+            [os.path.join(tmp, "export", "a-symbol-social-avatar.svg")])
         which = run("render_png --which", [S("render_png.py"), "--which"])
         if "available backends: none" not in which and "available backends:" in which:
             png = os.path.join(tmp, "a.png")

@@ -60,7 +60,7 @@ judgement. Run them on every concept before presenting and again on the final ar
 - [ ] One-colour printing, embroidery (no hairlines, gaps ≥ ~1 mm at chest-logo size), laser engraving, vinyl
       cutting, signage, dark mode, animation.
 - [ ] App icon: optically sized inside the platform's rounded tile; no fine text.
-- [ ] Social avatars: survives circular crop.
+- [ ] Social avatars: survives circular crop (`export_variants.py` writes a circle-safe `-social-avatar.svg`).
 - [ ] Master file: vector only, text outlined, strokes expanded, no filters/raster, clean viewBox
       (`svg_audit.py` score ≥ ~90 with no FAIL).
 

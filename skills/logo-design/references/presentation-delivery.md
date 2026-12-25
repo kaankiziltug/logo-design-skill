@@ -90,7 +90,8 @@ agencies. **Raster** — PNG with transparency (e.g. 512, 1024, 2048 px) and JPG
 **Variants** (generate with `scripts/export_variants.py`):
 - Full colour, one-colour black, one-colour white (reversed), one-colour brand colour.
 - Lockups: horizontal, stacked, symbol-only, wordmark-only (+ with tagline if any).
-- Favicon (SVG + 32/48 PNG; ICO if requested), app icon (1024 px square, platform tile), social avatar (circle-safe).
+- Favicon (SVG + 32/48 PNG; ICO if requested), app icon (1024 px square, platform tile), social avatar (circle-safe:
+  upload the `-social-avatar` file, not `-square`, whose corners a circular crop can cut off).
 
 **File naming**: `brand-logo-horizontal-color.svg`, `brand-logo-stacked-white.png`, `brand-symbol-black.svg` …
 Organise folders by use: `print/`, `digital/`, `social/`, `source/`.
