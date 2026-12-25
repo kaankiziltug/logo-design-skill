@@ -126,6 +126,9 @@ def main():
             run("export_variants --web-icons", [S("export_variants.py"), sym, "--out-dir", os.path.join(tmp, "web"),
                                                "--icon-bg", "#0F7C80", "--web-icons"],
                 [os.path.join(tmp, "web", "favicon.ico")])
+            if any(b in which for b in ("cairosvg", "rsvg-convert", "inkscape", "chrome")):  # Quick Look writes no PDF
+                run("export_variants --pdf", [S("export_variants.py"), sym, "--out-dir", os.path.join(tmp, "print"),
+                                              "--only", "black", "--pdf"], [os.path.join(tmp, "print", "a-symbol-black.pdf")])
         else:
             print("[skip] PNG checks (no renderer on this machine)")
         run("package_skill", [os.path.join(ROOT, "tools", "package_skill.py")],

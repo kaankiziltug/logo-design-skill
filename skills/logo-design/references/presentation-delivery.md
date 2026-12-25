@@ -85,7 +85,8 @@ the brand quickly and simply; the rest is the job of the identity system and the
 ## 5. Final deliverables
 
 **Master artwork (vector)** — SVG (web/dev), PDF (print), and, when the user has the tools, AI/EPS for printers and
-agencies. **Raster** — PNG with transparency (e.g. 512, 1024, 2048 px) and JPG on white for office use.
+agencies. `export_variants.py --pdf` writes vector PDFs with RGB colours; the printer or a vector editor converts
+them to CMYK or spot colours. **Raster** — PNG with transparency (e.g. 512, 1024, 2048 px) and JPG on white for office use.
 
 **Variants** (generate with `scripts/export_variants.py`):
 - Full colour, one-colour black, one-colour white (reversed), one-colour brand colour.

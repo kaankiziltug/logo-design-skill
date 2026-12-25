@@ -11,6 +11,7 @@ SVG variants (next to the master, or in --out-dir):
 
 Raster (needs any backend of render_png.py: cairosvg, rsvg-convert, inkscape, Chrome/Chromium, or macOS Quick Look):
   --png 32 512 1024         PNGs of every SVG variant written (transparent)
+  --pdf                     one vector PDF per SVG variant, for printers (RGB colours; not with Quick Look)
   --web-icons               favicon.ico (16/32/48), favicon-16/32/48.png, apple-touch-icon.png (180),
                             icon-192.png, icon-512.png, maskable-512.png, plus site.webmanifest and
                             head-snippet.html — the full web/PWA icon set
@@ -120,6 +121,7 @@ def main():
     ap.add_argument("--keep-white", action="store_true", help="leave pure-white paint untouched in one-colour versions")
     ap.add_argument("--only", nargs="*", help="subset: black white mono square favicon app-icon")
     ap.add_argument("--png", nargs="*", type=int, default=[], help="PNG sizes for every SVG variant written")
+    ap.add_argument("--pdf", action="store_true", help="vector PDF of every SVG variant written (RGB)")
     ap.add_argument("--web-icons", action="store_true", help="favicon.ico + PNG icon set + webmanifest + head snippet")
     a = ap.parse_args()
 
@@ -176,6 +178,15 @@ def main():
                 else:
                     print("PNG export skipped: no rendering backend (see: python3 scripts/render_png.py --which)")
                     break
+
+    if a.pdf:
+        for p in written:
+            pdf = p[:-4] + ".pdf"
+            if render_png.render_pdf(p, pdf):
+                raster.append(pdf)
+            else:
+                print("PDF export skipped: no backend that writes PDF (cairosvg, rsvg-convert, Inkscape or Chrome)")
+                break
 
     if a.web_icons:
         with tempfile.TemporaryDirectory() as tmp:
