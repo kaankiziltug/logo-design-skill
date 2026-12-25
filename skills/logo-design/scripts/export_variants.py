@@ -69,8 +69,10 @@ TITLE = re.compile(r"<title\b[^>]*/>|<title\b[^>]*>.*?</title>", re.S)
 
 
 def set_title(raw, title):
+    """Give the SVG an accessible name: a <title>, and role="img" so screen readers announce it as one image."""
     if not title:
         return raw
+    raw = re.sub(r"<svg\b(?![^>]*\srole\s*=)", '<svg role="img"', raw, count=1)
     # The new title takes over the id that the root names in aria-labelledby, so it is also the one that is read out.
     labelled = re.search(r"""<svg\b[^>]*\saria-labelledby\s*=\s*["']\s*([^"'\s]+)""", raw)
     title_id = f' id="{labelled.group(1)}"' if labelled else ""
@@ -107,7 +109,8 @@ def square_wrap(raw, root, padding=0.1, bg=None, radius=0.0, fg=None, symbol_sca
                 carried += f' {attr}="{m.group(1)}"'
     tile = f'<rect width="256" height="256" rx="{canvas * radius:g}" fill="{bg}"/>' if bg else ""
     t = f"<title>{html.escape(title)}</title>" if title else ""
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">{t}'
+    role = ' role="img"' if title else ""
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"{role}>{t}'
             f'{tile}<g transform="translate({tx:g} {ty:g}) scale({s:g})"{carried}>{body}</g></svg>')
 
 
@@ -116,7 +119,7 @@ def main():
     ap.add_argument("master")
     ap.add_argument("--out-dir")
     ap.add_argument("--name", help="base name for outputs (default: master file name)")
-    ap.add_argument("--title", help="accessible <title> for every output, e.g. 'Harbor logo'")
+    ap.add_argument("--title", help="accessible name (<title> and role=\"img\") for every output, e.g. 'Harbor logo'")
     ap.add_argument("--mono", action="append", default=[], help="extra one-colour version(s), e.g. '#0F7C80'")
     ap.add_argument("--icon-bg", default="#111111", help="app-icon / apple-touch / maskable tile colour")
     ap.add_argument("--icon-fg", default="#ffffff", help="mark colour on tiles ('keep' = original colours)")
