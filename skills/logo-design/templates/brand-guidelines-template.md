@@ -10,6 +10,7 @@
 ## 2. Clear space
 Keep a clear zone of **1 × <unit>** around the logo on all sides, where <unit> = <an element of the logo, e.g. the height
 of the symbol's dot / the cap height of the wordmark>. The zone scales with the logo — never use a fixed distance.
+<Diagram: `scripts/clear_space.py logo.svg --unit-from <element id>`>
 
 ## 3. Minimum size
 | Version | Screen | Print |
