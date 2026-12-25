@@ -287,6 +287,12 @@ def main():
         ap.error("spec.json required")
     with open(a.spec, encoding="utf-8") as fh:
         spec = json.load(fh)
+    for key in ("brand_color", "tile_color"):
+        if spec.get(key):
+            try:
+                spec[key] = svglib.css_color(spec[key])
+            except argparse.ArgumentTypeError as exc:
+                ap.error(f"{key} in {a.spec}: {exc}")
     base = os.path.dirname(os.path.abspath(a.spec))
     brand = spec.get("brand", "Brand")
     color = spec.get("brand_color", "#161616")

@@ -237,7 +237,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("files", nargs="+")
     ap.add_argument("--json", action="store_true")
-    ap.add_argument("--bg", help="background colour to test contrast against, e.g. '#ffffff'")
+    ap.add_argument("--bg", type=svglib.css_color, help="background colour to test contrast against, e.g. '#ffffff'")
     a = ap.parse_args()
     results, rc = [], 0
     for p in a.files:
