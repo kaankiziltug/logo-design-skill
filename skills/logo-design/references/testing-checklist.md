@@ -20,6 +20,8 @@ judgement. Run them on every concept before presenting and again on the final ar
 - [ ] Works on the **brand colour**, on **photos** and on **patterns** (use a graphic device — outline or container —
       if not).
 - [ ] **Greyscale**: colour segments still separate by value; nothing relies on hue alone.
+- [ ] **Colour vision**: neighbouring colours stay apart in the simulated protanopia, deuteranopia and tritanopia
+      views (`preview_sheet.py`).
 - [ ] Colours reproduce in **CMYK** and have spot/Pantone equivalents if vivid.
 
 ## 3. Form

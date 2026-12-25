@@ -3,7 +3,7 @@
 
 Shows every concept at a ladder of sizes (16 px upward), a pixel-level favicon test, on light / dark /
 brand-colour / photographic / patterned backgrounds, in treatments that expose weaknesses (greyscale,
-one-colour black and white, squint blur, mirror, 180° rotation), in real contexts (browser tab, app icon,
+one-colour black and white, squint blur, mirror, 180° rotation), as colour-blind viewers see it, in real contexts (browser tab, app icon,
 avatar crop, website header, business card), side by side with other concepts, and on a "shelf" next to
 reference logos (competitors or library examples) to judge distinctiveness.
 
@@ -57,6 +57,26 @@ h2{font-size:17px;margin:28px 0 10px}h3{font-size:13px;text-transform:uppercase;
 img.mono-black{filter:brightness(0)}img.mono-white{filter:brightness(0) invert(1)}
 """
 
+# Full colour-vision deficiency, Machado, Oliveira and Fernandes (2009). The matrices are for linear RGB, which is
+# the colour space SVG filters use by default.
+COLOR_VISION = {
+    "protanopia": ("no red cones", ((0.152286, 1.052583, -0.204868), (0.114503, 0.786281, 0.099216),
+                                    (-0.003882, -0.048116, 1.051998))),
+    "deuteranopia": ("no green cones", ((0.367322, 0.860646, -0.227968), (0.280085, 0.672501, 0.047413),
+                                        (-0.011820, 0.042940, 0.968881))),
+    "tritanopia": ("no blue cones", ((1.255528, -0.076749, -0.178779), (-0.078411, 0.930809, 0.147602),
+                                     (0.004733, 0.691367, 0.303900))),
+}
+
+
+def color_vision_filters():
+    out = ['<svg width="0" height="0" style="position:absolute" aria-hidden="true">']
+    for name, (_, rows) in COLOR_VISION.items():
+        values = " ".join(" ".join(f"{v:g}" for v in row) + " 0 0" for row in rows) + " 0 0 0 1 0"
+        out.append(f'<filter id="{name}"><feColorMatrix type="matrix" values="{values}"/></filter>')
+    return "".join(out) + "</svg>"
+
+
 CHECKLIST = """<ul class="checklist">
 <li>Is the idea still clear at 16–24 px? Which details disappear first?</li>
 <li>Does the silhouette survive the squint (blur) test?</li>
@@ -67,6 +87,7 @@ CHECKLIST = """<ul class="checklist">
 <li>In the favicon/app-icon tests, is the symbol optically sized and centred?</li>
 <li>On the shelf: does it stand out from the references, or blend in?</li>
 <li>Greyscale: do colour segments still separate by value?</li>
+<li>Colour vision: do neighbouring colours stay apart for colour-blind viewers?</li>
 <li>Would you recognise it again tomorrow from memory?</li></ul>"""
 
 PIX_JS = """
@@ -129,6 +150,11 @@ def concept_block(name, uri, aspect, brand, idx):
         bg = "#111" if cls == "mono-white" else "#fff"
         h = 48 if "@48" in cap else 96
         out.append(f"<div class='cell'>{tile(img(uri, h=h, w=200, cls=cls, style=st), 220, 140, bg)}<div class='cap'>{cap}</div></div>")
+    out.append("</div>")
+    # colour vision
+    out.append("<h3>Colour vision (simulated)</h3><div class='row'>")
+    for cap, st in [("original", "")] + [(f"{k} ({v[0]})", f"filter:url(#{k})") for k, v in COLOR_VISION.items()]:
+        out.append(f"<div class='cell'>{tile(img(uri, h=96, w=200, style=st), 220, 140, '#fff')}<div class='cap'>{cap}</div></div>")
     out.append("</div>")
     # contexts
     out.append("<h3>Contexts</h3><div class='row'>")
@@ -239,7 +265,7 @@ def main():
     body.append("</div>")
     doc = (f"<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Logo test — {html.escape(brand_name)}</title>"
            f"<meta name='viewport' content='width=device-width,initial-scale=1'><style>{CSS}</style></head>"
-           f"<body>{''.join(body)}<script>{PIX_JS}</script></body></html>")
+           f"<body>{color_vision_filters()}{''.join(body)}<script>{PIX_JS}</script></body></html>")
     with open(a.out, "w", encoding="utf-8") as fh:
         fh.write(doc)
     print(f"wrote {a.out}  ({len(items)} logo(s), {len(refs)} reference(s)) — open it in a browser")
