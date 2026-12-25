@@ -96,6 +96,7 @@ Use the colour wheel as a generator, then refine by eye:
 - **Materials**: embroidery thread, vinyl, enamel, neon, laser-etched metal each shift colour; one-colour and
   two-colour versions keep production affordable (screen printing charges per colour).
 - **Dark mode / dark backgrounds**: the brand colour may need a lighter tint to keep contrast on dark UI; specify it.
+  `export_variants.py --favicon-dark "#HEX"` uses that tint in the favicon when the browser is in dark mode.
 
 ## 7. Accessibility and contrast
 

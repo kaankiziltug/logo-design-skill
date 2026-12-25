@@ -19,6 +19,7 @@ Usage:
   python3 scripts/export_variants.py brand-symbol.svg --mono "#0F7C80" --icon-bg "#0F7C80" --title "Brand"
   python3 scripts/export_variants.py brand-horizontal.svg --only black white mono --mono "#0F7C80"
   python3 scripts/export_variants.py brand-symbol.svg --web-icons --icon-bg "#0F7C80" --out-dir dist/web
+  python3 scripts/export_variants.py brand-symbol.svg --web-icons --favicon-dark "#7FD6D9"   # lighter in dark mode
   python3 scripts/export_variants.py brand-symbol.svg --favicon-source brand-symbol-small.svg --web-icons
 
 Notes:
@@ -105,6 +106,14 @@ def square_wrap(raw, root, padding=0.1, bg=None, radius=0.0, fg=None, symbol_sca
             f'{tile}<g transform="translate({tx:g} {ty:g}) scale({s:g})"{carried}>{body}</g></svg>')
 
 
+def adaptive_favicon(light, dark):
+    """One SVG that shows `light`, or `dark` when the browser is in dark mode."""
+    head = re.match(r"<svg\b[^>]*>(?:<title>.*?</title>)?", light, re.S).group(0)
+    body = lambda svg: re.search(r"(<g\b.*)</svg>", svg, re.S).group(1)
+    return (f'{head}<style>.dark{{display:none}}@media (prefers-color-scheme:dark){{.light{{display:none}}'
+            f'.dark{{display:inline}}}}</style><g class="light">{body(light)}</g><g class="dark">{body(dark)}</g></svg>')
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("master")
@@ -117,6 +126,8 @@ def main():
     ap.add_argument("--icon-scale", type=float, default=0.62, help="mark size on the app-icon tile (0.55–0.7 typical)")
     ap.add_argument("--optical-offset", type=float, default=0.0, help="vertical nudge for square outputs (fraction; negative = up)")
     ap.add_argument("--favicon-source", help="simplified small-size drawing used for favicon/app-icon/web icons")
+    ap.add_argument("--favicon-dark", metavar="COLOR",
+                    help="one colour for the mark in favicon.svg when the browser is in dark mode, e.g. '#ffffff'")
     ap.add_argument("--keep-white", action="store_true", help="leave pure-white paint untouched in one-colour versions")
     ap.add_argument("--only", nargs="*", help="subset: black white mono square favicon app-icon")
     ap.add_argument("--png", nargs="*", type=int, default=[], help="PNG sizes for every SVG variant written")
@@ -130,6 +141,8 @@ def main():
     base = a.name or os.path.splitext(os.path.basename(a.master))[0]
     want = set(a.only) if a.only else {"black", "white", "mono", "square", "favicon", "app-icon"}
     fg = None if a.icon_fg == "keep" else a.icon_fg
+    if a.favicon_dark and not svglib.normalize_color(a.favicon_dark):
+        ap.error(f"--favicon-dark needs a colour such as '#ffffff', not '{a.favicon_dark}'")
     written = []
 
     def write(suffix, content):
@@ -138,6 +151,12 @@ def main():
             fh.write(content)
         written.append(p)
         return p
+
+    favicon = square_wrap(small_raw, small_root, padding=0.02, offset=a.optical_offset, title=a.title)
+    favicon_svg = favicon
+    if a.favicon_dark:
+        favicon_svg = adaptive_favicon(favicon, square_wrap(small_raw, small_root, padding=0.02, offset=a.optical_offset,
+                                                            fg=svglib.normalize_color(a.favicon_dark)))
 
     if "black" in want:
         write("black", set_title(recolor(raw, "#000000", a.keep_white), a.title))
@@ -153,7 +172,7 @@ def main():
     if "square" in want:
         write("square", square_wrap(raw, root, padding=0.08, offset=a.optical_offset, title=a.title))
     if "favicon" in want:
-        write("favicon", square_wrap(small_raw, small_root, padding=0.02, offset=a.optical_offset, title=a.title))
+        write("favicon", favicon_svg)
     if "app-icon" in want:
         write("app-icon", square_wrap(small_raw, small_root, bg=a.icon_bg, radius=0.225, fg=fg,
                                       symbol_scale=a.icon_scale, offset=a.optical_offset, title=a.title))
@@ -181,7 +200,7 @@ def main():
         with tempfile.TemporaryDirectory() as tmp:
             fav_svg = os.path.join(tmp, "fav.svg")
             with open(fav_svg, "w", encoding="utf-8") as fh:
-                fh.write(square_wrap(small_raw, small_root, padding=0.02, offset=a.optical_offset, title=a.title))
+                fh.write(favicon)
             tile_svg = os.path.join(tmp, "tile.svg")
             with open(tile_svg, "w", encoding="utf-8") as fh:
                 fh.write(square_wrap(small_raw, small_root, bg=a.icon_bg, radius=0.0, fg=fg,
@@ -207,8 +226,8 @@ def main():
                 render_png.write_ico([os.path.join(out_dir, f"favicon-{s}.png") for s in (16, 32, 48)], ico)
                 raster.append(ico)
                 fav_copy = os.path.join(out_dir, "favicon.svg")
-                with open(fav_svg, encoding="utf-8") as src, open(fav_copy, "w", encoding="utf-8") as dst:
-                    dst.write(src.read())
+                with open(fav_copy, "w", encoding="utf-8") as dst:
+                    dst.write(favicon_svg)
                 raster.append(fav_copy)
                 manifest = {"name": a.title or base, "icons": [
                     {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
