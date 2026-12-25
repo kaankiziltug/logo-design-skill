@@ -65,17 +65,23 @@ def recolor(raw, color, keep_white=False):
     return raw
 
 
+TITLE = re.compile(r"<title\b[^>]*/>|<title\b[^>]*>.*?</title>", re.S)
+
+
 def set_title(raw, title):
     if not title:
         return raw
-    raw = re.sub(r"<title>.*?</title>", "", raw, flags=re.S)
-    return re.sub(r"(<svg\b[^>]*>)", lambda m: m.group(1) + f"<title>{html.escape(title)}</title>", raw, count=1)
+    # The new title takes over the id that the root names in aria-labelledby, so it is also the one that is read out.
+    labelled = re.search(r"""<svg\b[^>]*\saria-labelledby\s*=\s*["']\s*([^"'\s]+)""", raw)
+    title_id = f' id="{labelled.group(1)}"' if labelled else ""
+    raw = TITLE.sub("", raw)
+    return re.sub(r"(<svg\b[^>]*>)", lambda m: m.group(1) + f"<title{title_id}>{html.escape(title)}</title>", raw, count=1)
 
 
 def inner_markup(raw):
     m = re.search(r"<svg\b[^>]*>(.*)</svg>", raw, re.S)
     body = m.group(1) if m else raw
-    return re.sub(r"<title>.*?</title>", "", body, flags=re.S)
+    return TITLE.sub("", body)
 
 
 def square_wrap(raw, root, padding=0.1, bg=None, radius=0.0, fg=None, symbol_scale=None, offset=0.0, title=None):
