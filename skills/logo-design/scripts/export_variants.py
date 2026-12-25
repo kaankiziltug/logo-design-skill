@@ -41,8 +41,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import svglib  # noqa: E402
 import render_png  # noqa: E402
 
-PAINT_ATTR = re.compile(r'\b(fill|stroke|stop-color)\s*=\s*"([^"]*)"')
-PAINT_CSS = re.compile(r'\b(fill|stroke|stop-color)\s*:\s*([^;"}]+)')
+PAINT_ATTR = re.compile(r"""\b(fill|stroke|stop-color)\s*=\s*(["'])(.*?)\2""")
+PAINT_CSS = re.compile(r"""\b(fill|stroke|stop-color)\s*:\s*([^;"'}]+)""")
 
 
 def recolor(raw, color, keep_white=False):
@@ -58,7 +58,7 @@ def recolor(raw, color, keep_white=False):
             return v
         return color
 
-    raw = PAINT_ATTR.sub(lambda m: f'{m.group(1)}="{swap(m.group(2))}"', raw)
+    raw = PAINT_ATTR.sub(lambda m: f'{m.group(1)}={m.group(2)}{swap(m.group(3))}{m.group(2)}', raw)
     raw = PAINT_CSS.sub(lambda m: f"{m.group(1)}:{swap(m.group(2))}", raw)
     # Unpainted shapes default to black; give the root a fill so they follow the new colour.
     raw = re.sub(r"<svg\b(?![^>]*\bfill=)", f'<svg fill="{color}"', raw, count=1)
