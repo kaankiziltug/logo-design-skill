@@ -45,10 +45,19 @@ PAINT_ATTR = re.compile(r'\b(fill|stroke|stop-color)\s*=\s*"([^"]*)"')
 PAINT_CSS = re.compile(r'\b(fill|stroke|stop-color)\s*:\s*([^;"}]+)')
 
 
-MASK = re.compile(r"(<mask\b(?:[^>]*[^>/])?>.*?</mask>)", re.S)
-
-
 def recolor(raw, color, keep_white=False):
+    # Paint inside a <mask> decides what is shown and what is cut out, so set the masks aside and put them back unchanged.
+    # A mask without its own fill inherits from the root, which gets a new one below: give it the fill it had.
+    root = re.search(r"""<svg\b[^>]*\sfill=(["'])(.*?)\1""", raw)
+    mask_fill = f'<mask fill="{root.group(2) if root else "#000000"}"'
+    masks = []
+
+    def set_aside(m):
+        masks.append(re.sub(r"<mask\b(?![^>]*\sfill\s*=)", mask_fill, m.group(0), count=1))
+        return "\0"
+
+    raw = re.sub(r"<mask\b(?:[^>]*[^>/])?>.*?</mask>", set_aside, raw, flags=re.S)
+
     def swap(value):
         v = value.strip()
         low = v.lower()
@@ -61,21 +70,11 @@ def recolor(raw, color, keep_white=False):
             return v
         return color
 
-    # Paint inside a <mask> decides what is shown and what is cut out, so it keeps its colours. A mask without its own
-    # fill inherits from the root, which is about to change: give it the fill it had.
-    root_fill = re.search(r'<svg\b[^>]*\sfill="([^"]*)"', raw)
-    mask_fill = f' fill="{root_fill.group(1) if root_fill else "#000000"}"'
-    parts = MASK.split(raw)
-    for i, part in enumerate(parts):
-        if i % 2:
-            parts[i] = re.sub(r"<mask\b(?![^>]*\sfill\s*=)", "<mask" + mask_fill, part, count=1)
-        else:
-            part = PAINT_ATTR.sub(lambda m: f'{m.group(1)}="{swap(m.group(2))}"', part)
-            parts[i] = PAINT_CSS.sub(lambda m: f"{m.group(1)}:{swap(m.group(2))}", part)
-    raw = "".join(parts)
+    raw = PAINT_ATTR.sub(lambda m: f'{m.group(1)}="{swap(m.group(2))}"', raw)
+    raw = PAINT_CSS.sub(lambda m: f"{m.group(1)}:{swap(m.group(2))}", raw)
     # Unpainted shapes default to black; give the root a fill so they follow the new colour.
     raw = re.sub(r"<svg\b(?![^>]*\bfill=)", f'<svg fill="{color}"', raw, count=1)
-    return raw
+    return re.sub("\0", lambda m: masks.pop(0), raw)
 
 
 def set_title(raw, title):
