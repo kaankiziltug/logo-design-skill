@@ -154,6 +154,11 @@ def uri(path, base):
     return svglib.svg_data_uri(p)
 
 
+def decorative(markup):
+    """Give images without a text alternative an empty one, so screen readers skip them instead of reading the data URI."""
+    return re.sub(r"<img (?![^>]*\balt=)", '<img alt="" ', markup)
+
+
 def text_on(bg):
     """White text while it keeps 3:1 on the background, near-black below that (white if the colour can't be parsed)."""
     h = (bg or "").strip().lstrip("#")
@@ -237,7 +242,7 @@ def mock_html(kind, c):
         return (f'<div class="m" style="background:#e1e3e6"><div class="sticker"><div class="s"><img class="{cls}" src="{av}" style="max-height:58px;max-width:66px"></div></div>'
                 '<span class="lbl">Laptop sticker</span></div>')
     if kind == "tshirt":
-        shirt = ('<svg viewBox="0 0 210 220"><path d="M60 10 L20 35 L0 80 L35 95 L45 75 L45 215 L165 215 L165 75 L175 95 L210 80 '
+        shirt = ('<svg aria-hidden="true" viewBox="0 0 210 220"><path d="M60 10 L20 35 L0 80 L35 95 L45 75 L45 215 L165 215 L165 75 L175 95 L210 80 '
                  f'L190 35 L150 10 Q105 40 60 10 Z" fill="{tile}"/></svg>')
         return (f'<div class="m" style="background:#e4e1dc"><div class="shirt">{shirt}<img class="{wat}" src="{avt}" style="position:relative;max-height:56px;max-width:70px;margin-top:10px"></div>'
                 '<span class="lbl">T-shirt</span></div>')
@@ -314,7 +319,7 @@ def main():
         if first:
             cover_mark = (f'<div style="position:absolute;right:64px;top:50%;transform:translateY(-50%);width:520px;'
                           f'height:300px;display:flex;align-items:center;justify-content:center">'
-                          f'<img class="{cls}" src="{uri(first, base)}" style="max-width:100%;max-height:100%"></div>')
+                          f'<img alt="{html.escape(brand)} logo" class="{cls}" src="{uri(first, base)}" style="max-width:100%;max-height:100%"></div>')
     kicker = (custom_title.capitalize() if (final and custom_title) else "Final identity") if final \
         else f"Logo design · round {spec.get('round', 1)}"
     note = ("Concepts are shown in greyscale so the conversation stays on form and idea; colour follows once a "
@@ -353,12 +358,13 @@ def main():
         items.append((c, sym, lock))
         label = spec.get("label") or ((custom_title.capitalize() if custom_title else "Final design") if final
                                       else f"Concept {chr(65 + i)}")
+        alt = html.escape(f"{brand} logo, {c['name']}" if c.get("name") else f"{brand} logo")
         rat = "".join(f"<li>{html.escape(r)}</li>" for r in c.get("rationale", []))
         sizes = "".join(f'<div><img class="{cls}" src="{av}" style="height:{s}px">{s}px</div>' for s in (16, 24, 32, 64))
         slides.append(f"""<section class="slide"><div class="kicker">{label}</div><h2>{html.escape(c.get('name', ''))}</h2>
 <p class="idea">{html.escape(c.get('idea', ''))}</p>
-<div class="hero"><div class="stage"><img class="{cls}" src="{lock}"></div>
-<div><ul class="rat">{rat}</ul><div class="sizes">{sizes}</div><div class="rev"><img class="{'' if (c.get('lockup_on_dark') and not grey) else 'w'}" src="{uri(c['lockup_on_dark'], base) if (c.get('lockup_on_dark') and not grey) else lock}" style="max-height:44px;max-width:300px"></div></div></div>
+<div class="hero"><div class="stage"><img alt="{alt}" class="{cls}" src="{lock}"></div>
+<div><ul class="rat">{rat}</ul><div class="sizes">{sizes}</div><div class="rev"><img alt="{alt}, on black" class="{'' if (c.get('lockup_on_dark') and not grey) else 'w'}" src="{uri(c['lockup_on_dark'], base) if (c.get('lockup_on_dark') and not grey) else lock}" style="max-height:44px;max-width:300px"></div></div></div>
 {foot(len(slides) + 1)}</section>""")
         ctx = {"sym": sym, "lock": lock, "avatar": av, "cls": cls, "name": brand, "tag": spec.get("tagline", ""),
                "tile": tile, "nav": nav, "stacked": stacked, **dark}
@@ -383,7 +389,7 @@ def main():
     doc = (f"<!doctype html><html lang='en'><head><meta charset='utf-8'><title>{html.escape(brand)} — {html.escape(deck_title)}</title>"
            f"<style>{CSS}</style></head><body>{''.join(slides)}</body></html>")
     with open(a.out, "w", encoding="utf-8") as fh:
-        fh.write(doc)
+        fh.write(decorative(doc))
     print(f"wrote {a.out} ({len(slides)} slides; mockups: {', '.join(mockups)})")
     if a.png_dir:
         import tempfile
