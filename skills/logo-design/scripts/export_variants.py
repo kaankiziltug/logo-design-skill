@@ -45,6 +45,9 @@ PAINT_ATTR = re.compile(r'\b(fill|stroke|stop-color)\s*=\s*"([^"]*)"')
 PAINT_CSS = re.compile(r'\b(fill|stroke|stop-color)\s*:\s*([^;"}]+)')
 
 
+MASK = re.compile(r"(<mask\b(?:[^>]*[^>/])?>.*?</mask>)", re.S)
+
+
 def recolor(raw, color, keep_white=False):
     def swap(value):
         v = value.strip()
@@ -58,8 +61,18 @@ def recolor(raw, color, keep_white=False):
             return v
         return color
 
-    raw = PAINT_ATTR.sub(lambda m: f'{m.group(1)}="{swap(m.group(2))}"', raw)
-    raw = PAINT_CSS.sub(lambda m: f"{m.group(1)}:{swap(m.group(2))}", raw)
+    # Paint inside a <mask> decides what is shown and what is cut out, so it keeps its colours. A mask without its own
+    # fill inherits from the root, which is about to change: give it the fill it had.
+    root_fill = re.search(r'<svg\b[^>]*\sfill="([^"]*)"', raw)
+    mask_fill = f' fill="{root_fill.group(1) if root_fill else "#000000"}"'
+    parts = MASK.split(raw)
+    for i, part in enumerate(parts):
+        if i % 2:
+            parts[i] = re.sub(r"<mask\b(?![^>]*\sfill\s*=)", "<mask" + mask_fill, part, count=1)
+        else:
+            part = PAINT_ATTR.sub(lambda m: f'{m.group(1)}="{swap(m.group(2))}"', part)
+            parts[i] = PAINT_CSS.sub(lambda m: f"{m.group(1)}:{swap(m.group(2))}", part)
+    raw = "".join(parts)
     # Unpainted shapes default to black; give the root a fill so they follow the new colour.
     raw = re.sub(r"<svg\b(?![^>]*\bfill=)", f'<svg fill="{color}"', raw, count=1)
     return raw
