@@ -97,6 +97,8 @@ def main():
             failures.append("search_library json output")
             print("[FAIL] search_library json output is not valid JSON")
         run("search_library --list-values", [S("search_library.py"), "--list-values"], ["mark_type:"])
+        run("clear_space", [S("clear_space.py"), lock, "--unit", "56", "-o", os.path.join(tmp, "clear-space.svg")],
+            [os.path.join(tmp, "clear-space.svg"), "clear space: 56 units"])
         run("concept_sheet", [S("concept_sheet.py"), sym, sym, "--lockups", lock, lock, "--names", "A", "B",
                               "--notes", "One.", "Two.", "--recommend", "1", "-o", os.path.join(tmp, "concepts.png")],
             [os.path.join(tmp, "concepts.svg")])
