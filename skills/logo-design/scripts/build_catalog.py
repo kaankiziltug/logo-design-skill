@@ -128,16 +128,16 @@ main{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:
 </style></head><body>
 <header><h1>Logo Reference Library <span class="meta">— for studying patterns; all marks are trademarks of their owners. Never copy.</span></h1>
 <div class="filters">
-<input id="q" placeholder="search name / subject / note" size="26">
-<select id="type"><option value="">all mark types</option></select>
-<select id="tech"><option value="">all techniques</option></select>
-<select id="geo"><option value="">all geometry</option></select>
-<select id="ind"><option value="">all industries</option></select>
-<select id="fam"><option value="">all colour families</option></select>
+<input id="q" type="search" aria-label="Search name, subject or note" placeholder="search name / subject / note" size="26">
+<select id="type" aria-label="Mark type"><option value="">all mark types</option></select>
+<select id="tech" aria-label="Technique"><option value="">all techniques</option></select>
+<select id="geo" aria-label="Geometry"><option value="">all geometry</option></select>
+<select id="ind" aria-label="Industry"><option value="">all industries</option></select>
+<select id="fam" aria-label="Colour family"><option value="">all colour families</option></select>
 <label><input type="checkbox" id="ex"> exemplary only</label>
 <label><input type="checkbox" id="icon"> icons only</label>
 <button type="button" id="clear" disabled>clear filters</button>
-<span id="count"></span></div></header>
+<span id="count" role="status"></span></div></header>
 <main id="grid"></main>
 <script>
 const DATA = __DATA__;
