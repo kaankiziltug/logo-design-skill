@@ -2,6 +2,7 @@
 """Export the standard delivery variants of a logo from one master SVG (no required dependencies).
 
 SVG variants (next to the master, or in --out-dir):
+  <name>-color.svg          the master in full colour, with the --title
   <name>-black.svg          one-colour black (all paint -> #000000; gradients flattened)
   <name>-white.svg          one-colour white, for dark backgrounds
   <name>-mono-<hex>.svg     one-colour in a brand colour (repeatable --mono)
@@ -118,7 +119,7 @@ def main():
     ap.add_argument("--optical-offset", type=float, default=0.0, help="vertical nudge for square outputs (fraction; negative = up)")
     ap.add_argument("--favicon-source", help="simplified small-size drawing used for favicon/app-icon/web icons")
     ap.add_argument("--keep-white", action="store_true", help="leave pure-white paint untouched in one-colour versions")
-    ap.add_argument("--only", nargs="*", help="subset: black white mono square favicon app-icon")
+    ap.add_argument("--only", nargs="*", help="subset: color black white mono square favicon app-icon")
     ap.add_argument("--png", nargs="*", type=int, default=[], help="PNG sizes for every SVG variant written")
     ap.add_argument("--web-icons", action="store_true", help="favicon.ico + PNG icon set + webmanifest + head snippet")
     a = ap.parse_args()
@@ -128,7 +129,7 @@ def main():
     out_dir = a.out_dir or os.path.dirname(os.path.abspath(a.master))
     os.makedirs(out_dir, exist_ok=True)
     base = a.name or os.path.splitext(os.path.basename(a.master))[0]
-    want = set(a.only) if a.only else {"black", "white", "mono", "square", "favicon", "app-icon"}
+    want = set(a.only) if a.only else {"color", "black", "white", "mono", "square", "favicon", "app-icon"}
     fg = None if a.icon_fg == "keep" else a.icon_fg
     written = []
 
@@ -139,6 +140,8 @@ def main():
         written.append(p)
         return p
 
+    if "color" in want:
+        write("color", set_title(raw, a.title))
     if "black" in want:
         write("black", set_title(recolor(raw, "#000000", a.keep_white), a.title))
     if "white" in want:
