@@ -9,6 +9,7 @@ import math
 import os
 import re
 import sys
+import unicodedata
 import xml.etree.ElementTree as ET
 
 
@@ -146,6 +147,17 @@ def contrast_ratio(a, b):
     la, lb = relative_luminance(a), relative_luminance(b)
     hi, lo = max(la, lb), min(la, lb)
     return (hi + 0.05) / (lo + 0.05)
+
+
+def text_direction(*texts):
+    """"rtl" if the first letter in the texts is Arabic, Hebrew or another right-to-left script, else "ltr"."""
+    for ch in "".join(texts):
+        kind = unicodedata.bidirectional(ch)
+        if kind in ("R", "AL"):
+            return "rtl"
+        if kind == "L":
+            return "ltr"
+    return "ltr"
 
 
 def _in_defs_helper(el, parents):

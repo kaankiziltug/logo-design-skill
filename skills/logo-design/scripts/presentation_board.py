@@ -17,6 +17,8 @@ spec.json (paths relative to the spec file; see templates/presentation-spec.exam
   "industry": "coffee",                    # picks relevant mockups (see --list-mockups)
   "mockups": ["cup", "bag", "social"],     # optional explicit list (overrides industry preset)
   "nav": ["Shop", "Cafés", "Story"],       # optional website menu items
+  "lang": "en", "dir": "ltr",              # optional; dir follows the script of the brand name and brief
+  "handle": "kiln",                        # optional e-mail/social name (default: Latin letters of the brand)
   "brand_color": "#B5532F", "greyscale": true, "final": false, "round": 1,
   "concepts": [
     {"name": "Kiln K", "symbol": "b-symbol.svg", "lockup": "b-horizontal.svg", "stacked": "b-stacked.svg", "avatar": "b-avatar.svg",
@@ -83,19 +85,19 @@ CSS = """
 .hero{display:grid;grid-template-columns:1.3fr 1fr;gap:40px;align-items:center}
 .stage{height:420px;background:var(--paper);border-radius:14px;display:flex;align-items:center;justify-content:center}
 .stage img{max-width:70%;max-height:62%}
-ul.rat{padding-left:18px;margin:0}ul.rat li{margin:6px 0}
+ul.rat{padding:0;padding-inline-start:18px;margin:0}ul.rat li{margin:6px 0}
 .sizes{display:flex;gap:18px;align-items:flex-end;margin-top:18px}.sizes div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
 .rev{background:#161616;border-radius:10px;padding:18px 22px;display:inline-flex;margin-top:14px}
 .mock{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:10px}
 .m{height:270px;border-radius:12px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center}
-.m .lbl{position:absolute;left:12px;bottom:10px;font-size:11px;color:rgba(0,0,0,.6);background:rgba(255,255,255,.75);padding:2px 8px;border-radius:20px}
+.m .lbl{position:absolute;inset-inline-start:12px;bottom:10px;font-size:11px;color:rgba(0,0,0,.6);background:rgba(255,255,255,.75);padding:2px 8px;border-radius:20px}
 .bc{width:250px;height:143px;background:#fff;border-radius:5px;box-shadow:0 10px 26px rgba(0,0,0,.22);padding:16px;display:flex;flex-direction:column;justify-content:space-between;transform:translate(-50px,-38px) rotate(-4deg)}
 .bc2{position:absolute;width:250px;height:143px;border-radius:5px;transform:translate(70px,52px) rotate(6deg);box-shadow:0 10px 26px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center}
 .bc .t{font-size:9px;line-height:1.5;color:#333}
 .phone{width:150px;height:224px;margin-bottom:14px;border-radius:24px;background:#10151c;padding:9px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 .screen{width:100%;height:100%;border-radius:16px;background:linear-gradient(170deg,#e9edf1,#cfd7df);display:grid;grid-template-columns:repeat(3,1fr);gap:9px;padding:16px 10px;align-content:start}
 .ai{width:32px;height:32px;border-radius:8px;background:rgba(0,0,0,.08);justify-self:center}
-.bigapp{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:12px;font-weight:600;color:#333;margin-left:30px}
+.bigapp{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:12px;font-weight:600;color:#333;margin-inline-start:30px}
 .bigapp .bi{width:108px;height:108px;border-radius:25px;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 26px rgba(0,0,0,.2)}
 .web{width:340px;height:210px;background:#fff;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.15);overflow:hidden}
 .web .bar{height:22px;background:#eceff2;display:flex;gap:5px;align-items:center;padding:0 8px}.web .bar i{width:7px;height:7px;border-radius:50%;background:#c9ced4}
@@ -107,7 +109,7 @@ ul.rat{padding-left:18px;margin:0}ul.rat li{margin:6px 0}
 .tote{width:180px;height:210px;background:#efe7d8;border-radius:4px 4px 10px 10px;position:relative;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(0,0,0,.15);margin-top:40px}
 .tote:before{content:"";position:absolute;top:-46px;left:50%;transform:translateX(-50%);width:84px;height:70px;border:9px solid #e3d8c3;border-bottom:none;border-radius:50px 50px 0 0}
 .social{width:300px;background:#fff;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.14);overflow:hidden}
-.social .cover{height:70px}.social .av{width:74px;height:74px;border-radius:50%;background:#fff;border:4px solid #fff;margin:-38px 0 0 16px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.12);overflow:hidden}
+.social .cover{height:70px}.social .av{width:74px;height:74px;border-radius:50%;background:#fff;border:4px solid #fff;margin:-38px 16px 0;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.12);overflow:hidden}
 .social .meta{padding:8px 16px 16px;font-size:11px;color:#555}.social .meta b{font-size:14px;color:#111;display:block}
 .cup{position:relative;width:150px;height:200px;margin-top:30px}
 .cup .body{position:absolute;inset:0;background:#f4f1ea;clip-path:polygon(0 0,100% 0,86% 100%,14% 100%);display:flex;align-items:center;justify-content:center;box-shadow:inset -18px 0 24px rgba(0,0,0,.06)}
@@ -145,7 +147,12 @@ ul.rat{padding-left:18px;margin:0}ul.rat li{margin:6px 0}
 .cmp{display:grid;gap:22px;margin-top:20px}.cmp .c{background:var(--paper);border-radius:12px;padding:22px;display:flex;flex-direction:column;align-items:center;gap:12px}
 .cmp img{max-height:120px;max-width:80%}
 img.g{filter:grayscale(1)}img.w{filter:brightness(0) invert(1)}img.k{filter:brightness(0)}
-.adj span{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:4px 14px;margin:0 8px 8px 0;font-size:14px}
+.adj span{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:4px 14px;margin:0 0 8px;margin-inline-end:8px;font-size:14px}
+/* letter-spacing pulls joined scripts such as Arabic apart */
+[dir=rtl] *{letter-spacing:0!important}
+/* text left in English keeps its punctuation at its own end */
+[dir=rtl] :is(h1,h2,p,li,.kicker){unicode-bidi:plaintext;text-align:right}
+[dir=rtl] .bc{transform:translate(50px,-38px) rotate(4deg)}[dir=rtl] .bc2{transform:translate(-70px,52px) rotate(-6deg)}
 """
 
 
@@ -181,11 +188,11 @@ def mock_html(kind, c):
     skd, wsk = ((c.get("stack_dark") or c["lock_dark"]), "") if (c.get("stack_dark") or c.get("lock_dark")) else (stack, "w")
     tile = c["tile"]
     # e-mail / social handle / domain: plain ASCII letters and digits ("Marlow & Finch" -> "marlowfinch")
-    handle = re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower())
+    handle = c.get("handle") or re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()) or "brand"
     n = html.escape(name)
     if kind == "business-card":
         return (f'<div class="m" style="background:#d9d4cb"><div class="bc"><img class="{cls}" src="{lock}" style="max-height:34px;max-width:170px">'
-                f'<div class="t"><b>Alex Morgan</b><br>Founder<br>alex@{handle}.com</div></div>'
+                f'<div class="t"><b>Alex Morgan</b><br>Founder<br><bdi>alex@{handle}.com</bdi></div></div>'
                 f'<div class="bc2" style="background:{tile}"><img class="{wat}" src="{avt}" style="max-height:60px;max-width:120px"></div><span class="lbl">Business cards</span></div>')
     if kind == "app-icon":
         cells = "".join('<div class="ai"></div>' for _ in range(4))
@@ -210,7 +217,7 @@ def mock_html(kind, c):
     if kind == "social":
         return (f'<div class="m" style="background:#e9e9ef"><div class="social"><div class="cover" style="background:{tile}"></div>'
                 f'<div class="av"><img class="{cls}" src="{av}" style="max-height:42px;max-width:50px"></div>'
-                f'<div class="meta"><b>{n}</b>@{handle} · {html.escape(tag)}</div></div><span class="lbl">Social profile</span></div>')
+                f'<div class="meta"><b>{n}</b><bdi>@{handle}</bdi> · {html.escape(tag)}</div></div><span class="lbl">Social profile</span></div>')
     if kind == "cup":
         return (f'<div class="m" style="background:#d8cfc2"><div class="cup"><div class="lid"></div><div class="body"></div>'
                 f'<div class="sleeve" style="background:{tile}"><img class="{wat}" src="{avt}" style="max-height:44px;max-width:80px"></div></div>'
@@ -226,11 +233,11 @@ def mock_html(kind, c):
         return (f'<div class="m" style="background:#d6d9dc"><div class="box"><img class="{cls}" src="{lock}" style="max-height:44px;max-width:160px"></div>'
                 '<span class="lbl">Packaging</span></div>')
     if kind == "readme":
-        return (f'<div class="m" style="background:#e6e8eb"><div class="readme"><div class="rh"><img class="{wlk}" src="{lkd}" style="max-height:26px;max-width:180px"></div>'
+        return (f'<div class="m" style="background:#e6e8eb"><div class="readme" dir="ltr"><div class="rh"><img class="{wlk}" src="{lkd}" style="max-height:26px;max-width:180px"></div>'
                 f'<div>{html.escape(tag) or n}</div><div class="badges"><i></i><i></i><i></i></div><div class="ln"></div><div class="ln" style="width:70%"></div>'
                 '<div class="ln" style="width:85%"></div></div><span class="lbl">GitHub README</span></div>')
     if kind == "terminal":
-        return (f'<div class="m" style="background:#cfd3d8"><div class="term"><div class="tb"><i></i><i></i><i></i></div>'
+        return (f'<div class="m" style="background:#cfd3d8"><div class="term" dir="ltr"><div class="tb"><i></i><i></i><i></i></div>'
                 f'<div class="tbody"><img class="{wav}" src="{avd}" style="max-height:42px;max-width:42px"><div>$ {handle} --version<br>'
                 f'<span style="color:#6a9955">{n} 1.0.0</span><br>$ {handle} search "error"</div></div></div><span class="lbl">Terminal</span></div>')
     if kind == "sticker":
@@ -296,6 +303,8 @@ def main():
     tile = "#161616" if grey else (spec.get("tile_color") or color)
     date = spec.get("date") or datetime.date.today().isoformat()
     designer = spec.get("designer", "")
+    direction = spec.get("dir") or svglib.text_direction(brand, spec.get("brief", ""))
+    lang = spec.get("lang", "en")
     concepts = spec.get("concepts", [])
     ind = str(spec.get("industry", "")).lower()
     nav = spec.get("nav") or DEFAULT_NAV.get(ALIASES.get(ind, ind), ["Products", "About", "Contact"])
@@ -312,7 +321,7 @@ def main():
         c0 = concepts[0]
         first = c0.get("lockup") or c0.get("symbol") or c0.get("avatar")
         if first:
-            cover_mark = (f'<div style="position:absolute;right:64px;top:50%;transform:translateY(-50%);width:520px;'
+            cover_mark = (f'<div style="position:absolute;inset-inline-end:64px;top:50%;transform:translateY(-50%);width:520px;'
                           f'height:300px;display:flex;align-items:center;justify-content:center">'
                           f'<img class="{cls}" src="{uri(first, base)}" style="max-width:100%;max-height:100%"></div>')
     kicker = (custom_title.capitalize() if (final and custom_title) else "Final identity") if final \
@@ -361,7 +370,7 @@ def main():
 <div><ul class="rat">{rat}</ul><div class="sizes">{sizes}</div><div class="rev"><img class="{'' if (c.get('lockup_on_dark') and not grey) else 'w'}" src="{uri(c['lockup_on_dark'], base) if (c.get('lockup_on_dark') and not grey) else lock}" style="max-height:44px;max-width:300px"></div></div></div>
 {foot(len(slides) + 1)}</section>""")
         ctx = {"sym": sym, "lock": lock, "avatar": av, "cls": cls, "name": brand, "tag": spec.get("tagline", ""),
-               "tile": tile, "nav": nav, "stacked": stacked, **dark}
+               "tile": tile, "nav": nav, "handle": spec.get("handle"), "stacked": stacked, **dark}
         cells = "".join(mock_html(k, ctx) for k in mockups)
         slides.append(f"""<section class="slide"><div class="kicker">{label} · in use</div><h2>{html.escape(c.get('name', ''))}</h2>
 <div class="mock">{cells}</div>{foot(len(slides) + 1)}</section>""")
@@ -380,7 +389,7 @@ def main():
         slides.append(f"""<section class="slide"><div class="kicker">{'Next steps' if final else 'Recommendation & next steps'}</div><h2>{title}</h2>
 <p class="idea">{html.escape(spec['recommendation'])}</p>
 <ul class="rat" style="margin-top:30px">{''.join(f'<li>{html.escape(s)}</li>' for s in steps)}</ul>{foot(len(slides) + 1)}</section>""")
-    doc = (f"<!doctype html><html lang='en'><head><meta charset='utf-8'><title>{html.escape(brand)} — {html.escape(deck_title)}</title>"
+    doc = (f"<!doctype html><html lang='{html.escape(lang)}' dir='{direction}'><head><meta charset='utf-8'><title>{html.escape(brand)} — {html.escape(deck_title)}</title>"
            f"<style>{CSS}</style></head><body>{''.join(slides)}</body></html>")
     with open(a.out, "w", encoding="utf-8") as fh:
         fh.write(doc)
@@ -392,7 +401,7 @@ def main():
         solo_css = CSS + "body{background:#fff}.slide{margin:0;box-shadow:none;min-height:800px}"
         for i, sl in enumerate(slides, 1):
             with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as fh:
-                fh.write(f"<!doctype html><html><head><meta charset='utf-8'><style>{solo_css}</style></head><body>{sl}</body></html>")
+                fh.write(f"<!doctype html><html lang='{html.escape(lang)}' dir='{direction}'><head><meta charset='utf-8'><style>{solo_css}</style></head><body>{sl}</body></html>")
                 tmp_html = fh.name
             out = os.path.join(a.png_dir, f"slide-{i:02d}.png")
             try:
